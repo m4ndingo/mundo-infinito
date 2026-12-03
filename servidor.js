@@ -132,9 +132,20 @@ async function api(req, res, url) {
     if (!x) return json(res, 404, { error: "Mensaje desconocido." });
     return json(res, 200, { estado: x.estado, texto: x.respuesta, foto: x.estado === "propuesta" ? x.foto : null, modificado: x.modificado / 1000 });
   }
-  if ((m = p.match(/^\/api\/juegos\/([0-9a-f-]{36})\/ideas(\/enviar|\/reconstruir|\/(\d+)\/quitar)?$/))) {
+  if ((m = p.match(/^\/api\/juegos\/([0-9a-f-]{36})\/ideas(\/enviar|\/reconstruir|\/borrar|\/editar|\/(\d+)\/quitar)?$/))) {
     const id = m[1], lista = (E.ideas[id] = E.ideas[id] || []);
     if (req.method === "GET" && !m[2]) return json(res, 200, { ideas: lista, ocupado: ocupado(id) });
+    if (m[2] === "/borrar" || m[2] === "/editar") {  // por su marca de tiempo `t` (la posición cambia al borrar)
+      const d = await leer(req), i = lista.findIndex((x) => x.t === String(d.t || ""));
+      if (i < 0) return json(res, 404, { error: "Esa idea no existe." });
+      if (m[2] === "/borrar") lista.splice(i, 1);
+      else {
+        const texto = String(d.texto || "").trim().slice(0, 2000);
+        if (!texto) return json(res, 400, { error: "Escribe la idea." });
+        lista[i].texto = texto;
+      }
+      guardar(); return json(res, 200, { ideas: lista, ocupado: ocupado(id) });
+    }
     if (m[3] !== undefined) { lista.splice(+m[3], 1); guardar(); return json(res, 200, { ok: true, ideas: lista }); }
     if (m[2] === "/reconstruir") {
       if (!lista.length) return json(res, 400, { error: "No hay ideas apuntadas." });
