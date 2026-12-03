@@ -15,6 +15,11 @@ const DATA = process.env.DATA_DIR || "/data";
 const FICH = path.join(DATA, "estado.json");
 const FOTOS = path.join(DATA, "fotos");
 const TOKEN_PUENTE = process.env.PUENTE_TOKEN || "";  // opcional: segunda llave para /api/puente
+// ADMIN_TOKEN (variable del panel): sin ella (app privada) la T habla con el constructor; con ella (app pública) solo quien envíe
+// la cabecera X-Admin-Token correcta habla con el constructor; el resto apunta su mensaje como idea.
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "";
+const iguales = (a, b) => { const x = Buffer.from(String(a || "")), y = Buffer.from(String(b || "")); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+const autorizado = (req) => !ADMIN_TOKEN || iguales(req.headers["x-admin-token"], ADMIN_TOKEN);
 const CADUCA = 45 * 60 * 1000;
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "application/javascript", ".mjs": "application/javascript",
   ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
@@ -77,7 +82,8 @@ async function api(req, res, url) {
   let m;
   // --- puente (servidor de Patatina en el PC del usuario)
   if (p.startsWith("/api/puente/")) {
-    if (TOKEN_PUENTE && req.headers["x-puente-token"] !== TOKEN_PUENTE) return json(res, 401, { error: "token de puente" });
+    if (TOKEN_PUENTE && !iguales(req.headers["x-puente-token"], TOKEN_PUENTE)) return json(res, 401, { error: "token de puente" });
+    if (!autorizado(req)) return json(res, 401, { error: "token de administrador" });  // con la app pública, el puente también lo necesita
     E.puente_visto = Date.now();
     if (p === "/api/puente/eventos") {
       res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive" });
@@ -117,9 +123,18 @@ async function api(req, res, url) {
   // --- juego (mismas rutas que el servidor local de Patatina)
   if ((m = p.match(/^\/api\/juegos\/([0-9a-f-]{36})\/mensaje$/)) && req.method === "POST") {
     const d = await leer(req);
+    if (!autorizado(req)) {  // sin token válido: no se habla con el constructor, la idea se guarda
+      const lista = (E.ideas[m[1]] = E.ideas[m[1]] || []);
+      if (lista.length >= 200) return json(res, 400, { error: "Hay demasiadas ideas guardadas." });
+      lista.push({ texto: String(d.texto || "").trim().slice(0, 2000), version: d.version, t: new Date().toISOString(),
+        contexto: d.contexto || {}, imagenes: [], adjuntos: [], anonima: true });
+      guardar();
+      return json(res, 202, { apuntada: true, aviso: "Sin token de administrador: tu mensaje se ha guardado como idea." });
+    }
     return json(res, 200, { req_id: nuevoMensaje(m[1], d.version, String(d.texto || "").trim(), d.contexto, d.imagenes) });
   }
   if ((m = p.match(/^\/api\/juegos\/([0-9a-f-]{36})\/mensaje\/(tj[0-9a-f]{10})\/respuesta$/)) && req.method === "POST") {
+    if (!autorizado(req)) return json(res, 403, { error: "Hace falta el token de administrador para responder al constructor." });
     const x = E.mensajes[m[2]], d = await leer(req);
     if (!x) return json(res, 404, { error: "Mensaje desconocido." });
     if (x.estado !== "propuesta") return json(res, 400, { error: "No hay ninguna propuesta esperando respuesta." });
@@ -147,6 +162,8 @@ async function api(req, res, url) {
       guardar(); return json(res, 200, { ideas: lista, ocupado: ocupado(id) });
     }
     if (m[3] !== undefined) { lista.splice(+m[3], 1); guardar(); return json(res, 200, { ok: true, ideas: lista }); }
+    if ((m[2] === "/reconstruir" || m[2] === "/enviar") && !autorizado(req))
+      return json(res, 403, { error: "Hace falta el token de administrador para mandar las ideas al constructor." });
     if (m[2] === "/reconstruir") {
       if (!lista.length) return json(res, 400, { error: "No hay ideas apuntadas." });
       evento("ideas_reconstruir", { juego: id, ideas: lista.slice() }); E.ideas[id] = []; guardar();
@@ -173,6 +190,7 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true, n: lista.length, ocupado: ocupado(id) });
   }
   if ((m = p.match(/^\/api\/juegos\/([0-9a-f-]{36})\/opciones$/)) && ["PUT", "POST"].includes(req.method)) {
+    if (!autorizado(req)) return json(res, 403, { error: "Hace falta el token de administrador para guardar las opciones." });
     const d = await leer(req, 16384);
     if (!/^v\d{1,3}$/.test(d.version || "") || typeof d.opciones !== "object" || !d.opciones || Object.keys(d.opciones).length > 200)
       return json(res, 400, { error: "Opciones no válidas." });
