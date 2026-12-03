@@ -1,0 +1,30 @@
+{
+ "elemento": "columna",
+ "fichero": "modelo-columna.glb",
+ "nombre_original": "column.glb",
+ "origen": "",
+ "autor": "",
+ "licencia": "",
+ "tramo": "glb_paleta",
+ "atribucion": "",
+ "tamaño": 3268916,
+ "animaciones": [],
+ "huesos": [],
+ "mallas": [
+  "defaultMaterial"
+ ],
+ "materiales": [
+  {
+   "nombre": "1001",
+   "color": [
+    0.975,
+    0.975,
+    0.975,
+    1.0
+   ],
+   "textura": true
+  }
+ ],
+ "triangulos": 5878,
+ "texturas": 3
+}

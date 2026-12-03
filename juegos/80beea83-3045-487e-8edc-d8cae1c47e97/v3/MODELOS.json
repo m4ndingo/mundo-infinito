@@ -1,0 +1,46 @@
+{
+ "explorador": {
+  "integrado": true,
+  "motivo": ""
+ },
+ "fatuo": {
+  "integrado": true,
+  "motivo": ""
+ },
+ "cangrejo": {
+  "integrado": true,
+  "motivo": ""
+ },
+ "guardian": {
+  "integrado": true,
+  "motivo": ""
+ },
+ "monje": {
+  "integrado": true,
+  "motivo": ""
+ },
+ "reliquia": {
+  "integrado": true,
+  "motivo": ""
+ },
+ "gema-luz": {
+  "integrado": true,
+  "motivo": ""
+ },
+ "arco": {
+  "integrado": true,
+  "motivo": ""
+ },
+ "columna": {
+  "integrado": true,
+  "motivo": ""
+ },
+ "cristal": {
+  "integrado": true,
+  "motivo": ""
+ },
+ "cartografo": {
+  "integrado": true,
+  "motivo": ""
+ }
+}

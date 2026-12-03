@@ -1,0 +1,74 @@
+{
+ "elemento": "reliquia",
+ "fichero": "modelo-reliquia.glb",
+ "nombre_original": "ancient-templar-relic.glb",
+ "origen": "",
+ "autor": "",
+ "licencia": "",
+ "tramo": "glb_paleta",
+ "atribucion": "",
+ "tamaño": 5801596,
+ "animaciones": [],
+ "huesos": [],
+ "mallas": [
+  "LowPoly_Model_02_lambert1_0",
+  "LowPoly_Model_02_Center_Disc_MAT_0",
+  "LowPoly_Model_02_TopPoint_Elevevation_MAT_0",
+  "LowPoly_Model_02_lambert2_0",
+  "LowPoly_Model_02_SidePoints_MAT_0"
+ ],
+ "materiales": [
+  {
+   "nombre": "lambert1",
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "textura": true
+  },
+  {
+   "nombre": "Center_Disc_MAT",
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "textura": true
+  },
+  {
+   "nombre": "TopPoint_Elevevation_MAT",
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "textura": true
+  },
+  {
+   "nombre": "lambert2",
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "textura": true
+  },
+  {
+   "nombre": "SidePoints_MAT",
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "textura": true
+  }
+ ],
+ "triangulos": 1058,
+ "texturas": 19
+}

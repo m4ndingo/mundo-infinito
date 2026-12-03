@@ -1,0 +1,30 @@
+{
+ "elemento": "arco",
+ "fichero": "modelo-arco.glb",
+ "nombre_original": "stylized-stone-arc.glb",
+ "origen": "",
+ "autor": "",
+ "licencia": "",
+ "tramo": "glb_paleta",
+ "atribucion": "",
+ "tamaño": 1389648,
+ "animaciones": [],
+ "huesos": [],
+ "mallas": [
+  "defaultMaterial"
+ ],
+ "materiales": [
+  {
+   "nombre": "Material_001",
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "textura": true
+  }
+ ],
+ "triangulos": 424,
+ "texturas": 3
+}

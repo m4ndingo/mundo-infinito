@@ -1,0 +1,42 @@
+{
+ "elemento": "cartografo",
+ "fichero": "modelo-cartografo.glb",
+ "nombre_original": "the-cartographer.glb",
+ "origen": "",
+ "autor": "",
+ "licencia": "",
+ "tramo": "glb_paleta",
+ "atribucion": "",
+ "tamaño": 8102800,
+ "animaciones": [],
+ "huesos": [],
+ "mallas": [
+  "BeltBottom_Low_Material_0",
+  "BeltTop_Low_Material_0",
+  "Boards_Low_Material_0",
+  "Body_Low_Material_0",
+  "Chains_Low_Material_0",
+  "Cloak_Low_Material_0",
+  "Head_Low_Material_0",
+  "LeftDownLantern_Low_Material_0",
+  "LeftTopLantern_Low_Material_0",
+  "Legs_Low_Material_0",
+  "RightLantern_Low_Material_0",
+  "RightTallLantern_Low_Material_0",
+  "Spikes_Low_Material_0"
+ ],
+ "materiales": [
+  {
+   "nombre": "Material",
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "textura": true
+  }
+ ],
+ "triangulos": 82230,
+ "texturas": 4
+}

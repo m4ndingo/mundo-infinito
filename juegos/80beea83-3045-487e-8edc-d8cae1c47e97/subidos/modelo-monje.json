@@ -1,0 +1,32 @@
+{
+ "elemento": "monje",
+ "fichero": "modelo-monje.glb",
+ "nombre_original": "monk-character.glb",
+ "origen": "",
+ "autor": "",
+ "licencia": "",
+ "tramo": "glb_paleta",
+ "atribucion": "",
+ "tamaño": 119252,
+ "animaciones": [],
+ "huesos": [
+  "Armature_Monk_rootJoint"
+ ],
+ "mallas": [
+  "monk_0"
+ ],
+ "materiales": [
+  {
+   "nombre": "monk_material",
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "textura": true
+  }
+ ],
+ "triangulos": 964,
+ "texturas": 1
+}

@@ -1,0 +1,30 @@
+{
+ "elemento": "fatuo",
+ "fichero": "modelo-fatuo.glb",
+ "nombre_original": "planet.glb",
+ "origen": "",
+ "autor": "",
+ "licencia": "",
+ "tramo": "glb_paleta",
+ "atribucion": "",
+ "tamaño": 44956,
+ "animaciones": [],
+ "huesos": [],
+ "mallas": [
+  "Planet_8"
+ ],
+ "materiales": [
+  {
+   "nombre": "Atlas",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "textura": true
+  }
+ ],
+ "triangulos": 1070,
+ "texturas": 1
+}

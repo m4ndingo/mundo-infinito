@@ -1,0 +1,10 @@
+[
+ ["ACTUAL - subida", "saltar"],
+ ["ACTUAL - caida", "caer"],
+ ["1 ZANCADA - subida", {"Spine":[0.2,0,0],"RightUpLeg":[-1.15,0,0],"RightLeg":[1.35,0,0],"LeftUpLeg":[0.55,0,0],"LeftLeg":[0.55,0,0],"LeftArm":[-0.55,0,-0.95],"LeftForeArm":[0,0,-1.2],"RightArm":[-0.55,0,-0.55],"RightForeArm":[0,0,0.9]}],
+ ["1 ZANCADA - caida", {"Spine":[0.1,0,0],"RightUpLeg":[-0.55,0,0],"RightLeg":[0.35,0,0],"LeftUpLeg":[0.1,0,0],"LeftLeg":[0.5,0,0],"LeftArm":[-0.1,0,-0.3],"LeftForeArm":[0,0,-0.5],"RightArm":[-0.1,0,0.3],"RightForeArm":[0,0,0.5]}],
+ ["2 ENCOGIDO - subida", {"Spine":[0.28,0,0],"RightUpLeg":[-1.35,0,0],"RightLeg":[1.75,0,0],"LeftUpLeg":[-1.1,0,0],"LeftLeg":[1.6,0,0],"LeftArm":[0.85,0,-0.25],"LeftForeArm":[0,0,-0.5],"RightArm":[0.85,0,0.25],"RightForeArm":[0,0,0.5]}],
+ ["2 ENCOGIDO - caida", {"Spine":[0.12,0,0],"RightUpLeg":[-0.55,0,0],"RightLeg":[0.75,0,0],"LeftUpLeg":[-0.4,0,0],"LeftLeg":[0.6,0,0],"LeftArm":[0.45,0,-0.1],"LeftForeArm":[0,0,-0.3],"RightArm":[0.45,0,0.1],"RightForeArm":[0,0,0.3]}],
+ ["3 SALTO LARGO - subida", {"Spine":[0.2,0,0],"RightUpLeg":[-1.15,0,0],"RightLeg":[1.35,0,0],"LeftUpLeg":[0.55,0,0],"LeftLeg":[0.55,0,0],"LeftArm":[-0.55,0,-0.95],"LeftForeArm":[0,0,-1.2],"RightArm":[-0.55,0,-0.55],"RightForeArm":[0,0,0.9]}],
+ ["3 SALTO LARGO - caida", {"Spine":[0.38,0,0],"RightUpLeg":[-1.05,0,0],"RightLeg":[0.35,0,0],"LeftUpLeg":[-0.9,0,0],"LeftLeg":[0.45,0,0],"LeftArm":[-0.55,0,0.5],"LeftForeArm":[0,0,-0.5],"RightArm":[-0.55,0,-0.5],"RightForeArm":[0,0,0.5]}]
+]

@@ -1,0 +1,57 @@
+{
+ "elemento": "explorador",
+ "fichero": "modelo-explorador.glb",
+ "nombre_original": "Animation_Walking_withSkin.glb",
+ "origen": "",
+ "autor": "",
+ "licencia": "",
+ "tramo": "glb",
+ "atribucion": "",
+ "tamaño": 30437820,
+ "animaciones": [
+  "Armature|walking_man|baselayer"
+ ],
+ "huesos": [
+  "Head",
+  "Hips",
+  "LeftArm",
+  "LeftFoot",
+  "LeftForeArm",
+  "LeftHand",
+  "LeftLeg",
+  "LeftShoulder",
+  "LeftToeBase",
+  "LeftUpLeg",
+  "RightArm",
+  "RightFoot",
+  "RightForeArm",
+  "RightHand",
+  "RightLeg",
+  "RightShoulder",
+  "RightToeBase",
+  "RightUpLeg",
+  "Spine",
+  "Spine01",
+  "Spine02",
+  "head_end",
+  "headfront",
+  "neck"
+ ],
+ "mallas": [
+  "Mesh_0"
+ ],
+ "materiales": [
+  {
+   "nombre": "Material_0",
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "textura": true
+  }
+ ],
+ "triangulos": 10000,
+ "texturas": 3
+}

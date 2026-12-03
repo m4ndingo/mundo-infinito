@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="icon" href="data:,">
+<script>
+// Versión publicada (yoire.com): no hay servidor de Patatina ni constructor. Las llamadas a /api/ (tecla T, ideas, opciones
+// predeterminadas) responden con un aviso en vez de fallar.
+(() => {
+  const f = window.fetch.bind(window);
+  const aviso = "No disponible en la versión publicada: el constructor solo está en tu PC.";
+  window.fetch = (u, o) => {
+    const url = typeof u === "string" ? u : (u && u.url) || "";
+    if (url.includes("/api/")) {
+      const metodo = ((o && o.method) || "GET").toUpperCase();
+      const cuerpo = url.endsWith("/ideas") && metodo === "GET" ? { ideas: [], ocupado: aviso } : { error: aviso };
+      return Promise.resolve(new Response(JSON.stringify(cuerpo), { status: metodo === "GET" && url.endsWith("/ideas") ? 200 : 503,
+        headers: { "Content-Type": "application/json" } }));
+    }
+    return f(u, o);
+  };
+})();
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mundo Infinito II</title>
+<style>
+  :root { --tinta:#1b2135; --crema:#e9cd9b; --turq:#3d8d9b; --cian:#7fe0e8; --noche:#0d1b28; --arena:#bfac8d; --oro:#f2d060; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#0d1b28; font-family: "Trebuchet MS", "Segoe UI", sans-serif; color:var(--crema); user-select:none; -webkit-user-select:none; touch-action:none; }
+  canvas#juego { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .oculto { display:none !important; }
+  .panel { background: rgba(13,27,40,.92); border:3px solid var(--turq); border-radius:14px; box-shadow: 0 6px 0 rgba(0,0,0,.4), inset 0 0 0 2px rgba(127,224,232,.12); padding:16px 20px; }
+  h1,h2,h3 { margin:0 0 8px; letter-spacing:1px; text-shadow: 0 3px 0 var(--tinta); }
+  h3 { color:var(--cian); font-size:16px; }
+  button.btn { font: inherit; font-size:18px; font-weight:bold; color:var(--tinta); background: linear-gradient(#f3e3bf,#bfac8d); border:3px solid var(--tinta); border-radius:10px; padding:10px 26px; margin:6px; cursor:pointer; box-shadow:0 4px 0 var(--tinta); }
+  button.btn:hover, button.btn.foco { background: linear-gradient(#fff3d4,#e9cd9b); transform: translateY(-1px); outline:3px solid var(--cian); }
+  button.btn:disabled { opacity:.45; cursor:default; }
+  button.btn.activa { background: linear-gradient(#a8eef2,#5fb6c2); }
+
+  /* Pantallas */
+  .pantalla { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:20; }
+  #titulo { background-size:cover; background-position:center; }
+  #titulo::before { content:""; position:absolute; inset:0; background: linear-gradient(180deg, rgba(13,27,40,.25) 0%, rgba(13,27,40,.05) 40%, rgba(13,27,40,.82) 100%); }
+  #titulo .logo { position:relative; font-size: clamp(40px, 7vw, 92px); font-weight:900; color:#fff1d0; text-shadow: 0 5px 0 var(--tinta), 0 0 30px rgba(127,224,232,.55); -webkit-text-stroke: 3px var(--tinta); margin-top:-6vh; text-align:center; }
+  #titulo .sub { position:relative; font-size:20px; margin-bottom:20px; text-shadow:0 2px 0 var(--tinta), 0 0 8px var(--tinta); }
+  #titulo .menu { position:relative; display:flex; flex-direction:column; }
+  #titulo .pista { position:relative; font-size:13px; opacity:.9; margin-top:6px; text-shadow:0 2px 0 var(--tinta); }
+  #carga { background:#0d1b28 center/cover; z-index:30; }
+  #carga .barra { width:320px; height:14px; border:3px solid var(--tinta); border-radius:8px; background:#0a141e; margin-top:14px; overflow:hidden; }
+  #carga .barra i { display:block; height:100%; width:0; background: linear-gradient(90deg,#3d8d9b,#a8eef2); }
+  .velo { background: rgba(8,16,26,.62); backdrop-filter: blur(3px); }
+
+  /* HUD */
+  #hud { position:fixed; inset:0; pointer-events:none; z-index:10; }
+  #vitales { position:absolute; left:16px; top:14px; width:290px; }
+  .barra-v { height:18px; border:3px solid var(--tinta); border-radius:9px; background:#0a141e; margin-bottom:6px; overflow:hidden; position:relative; }
+  .barra-v i { position:absolute; left:0; top:0; bottom:0; }
+  .barra-v span { position:absolute; inset:0; font-size:12px; line-height:12px; text-align:center; font-weight:bold; text-shadow:0 1px 0 #000; }
+  #bVida i { background: linear-gradient(#f07a6a,#c0382a); } #bRes i { background: linear-gradient(#a8eef2,#3d8d9b); } #bXp i { background: linear-gradient(#f5e29a,#d9a63a); }
+  #bXp { height:10px; }
+  /* v3: marcos de fantasía con filigrana en las barras y en los avisos (por código, con la paleta) */
+  #hud .barra-v { border:2px solid #d9b25e; border-radius:4px; overflow:visible; box-shadow:0 0 0 2px var(--tinta), 0 0 0 3px #8a6a2c, inset 0 0 0 1px rgba(0,0,0,.55), 0 3px 6px rgba(0,0,0,.45); margin-bottom:9px; margin-left:9px; margin-right:9px; }
+  #hud .barra-v i { border-radius:2px; }
+  #hud .barra-v::before, #hud .barra-v::after { content:""; position:absolute; top:50%; width:11px; height:11px; background:linear-gradient(135deg,#f5e29a,#b8862e); border:2px solid var(--tinta); transform:translateY(-50%) rotate(45deg); z-index:2; }
+  #hud .barra-v::before { left:-10px; } #hud .barra-v::after { right:-10px; }
+  #aviso h2 { display:inline-block; padding:0 34px 8px; background:
+      linear-gradient(90deg, transparent, #d9b25e 18%, #f5e29a 50%, #d9b25e 82%, transparent) bottom/100% 2px no-repeat,
+      radial-gradient(circle at 50% 100%, #f5e29a 0 5px, transparent 6px) bottom/100% 12px no-repeat; }
+  #aviso h2 svg { filter: drop-shadow(0 2px 0 var(--tinta)); }
+  .estado { border-color:#d9b25e; box-shadow:0 0 0 1px var(--tinta); }
+  #estacionHud { display:inline-block; padding:1px 10px; border:1px solid #d9b25e; border-radius:10px; background:rgba(13,27,40,.7); box-shadow:0 0 0 1px var(--tinta); text-shadow:none; }
+  #nivel { margin-bottom:4px; font-weight:bold; font-size:15px; text-shadow:0 2px 0 var(--tinta); }
+  #estados { margin-top:4px; display:flex; gap:6px; flex-wrap:wrap; }
+  .estado { font-size:12px; padding:2px 8px; border-radius:8px; background:rgba(13,27,40,.88); border:2px solid var(--turq); }
+  #brujulaHud { position:absolute; top:12px; left:50%; transform:translateX(-50%); }
+  #minimapa { position:absolute; right:16px; top:14px; border-radius:50%; border:4px solid var(--turq); box-shadow:0 0 0 3px var(--tinta); background:#1f5366; }
+  #region { position:absolute; right:6px; top:200px; width:190px; text-align:center; font-size:13px; text-shadow:0 2px 0 var(--tinta); }
+  #infoHud { position:absolute; right:6px; top:222px; width:190px; text-align:center; font-size:13px; text-shadow:0 2px 0 var(--tinta), 0 0 6px var(--tinta), 0 0 3px var(--tinta); line-height:1.5; }
+  #barraRapida { position:absolute; bottom:14px; left:50%; transform:translateX(-50%); display:flex; gap:8px; }
+  .ranura { width:58px; height:58px; border:3px solid var(--tinta); border-radius:10px; background:rgba(13,27,40,.85); position:relative; display:flex; align-items:center; justify-content:center; }
+  .ranura canvas { width:44px; height:44px; }
+  .ranura b { position:absolute; left:3px; top:1px; font-size:11px; color:var(--oro); }
+  .ranura em { position:absolute; right:4px; bottom:1px; font-size:12px; font-style:normal; font-weight:bold; text-shadow:0 1px 0 #000; }
+  #chat { position:absolute; left:16px; bottom:16px; width:340px; font-size:13px; line-height:1.35; }
+  #chat div { background:rgba(13,27,40,.7); padding:3px 8px; border-radius:6px; margin-top:3px; text-shadow:0 1px 0 #000; animation: entra .3s; border-left:3px solid var(--turq); }
+  #chat .quien { color:var(--cian); font-weight:bold; }
+  @keyframes entra { from { opacity:0; transform:translateX(-10px);} }
+  #aviso { position:absolute; top:24%; left:50%; transform:translateX(-50%); text-align:center; opacity:0; transition: opacity .6s; width:min(90vw,760px); }
+  #aviso h2 { font-size:38px; color:#fff1d0; -webkit-text-stroke:2px var(--tinta); }
+  #aviso p { margin:0; font-size:18px; text-shadow:0 2px 0 var(--tinta), 0 0 8px var(--tinta); }
+  #interaccion { position:absolute; left:50%; top:62%; transform:translateX(-50%); font-size:16px; font-weight:bold; padding:6px 14px; white-space:nowrap; }
+  #jefeBarra { position:absolute; top:84px; left:50%; transform:translateX(-50%); width:440px; text-align:center; font-weight:bold; text-shadow:0 2px 0 var(--tinta); }
+  #jefeBarra .barra-v i { background: linear-gradient(#c9a8ff,#6a48c0); }
+  #textosFlotantes { position:absolute; inset:0; }
+  .flota { position:absolute; font-weight:900; font-size:20px; color:#fff1d0; -webkit-text-stroke:1px var(--tinta); transform:translate(-50%,-50%); pointer-events:none; }
+  #btnMudo { position:absolute; right:16px; bottom:16px; pointer-events:auto; width:44px; height:44px; font-size:22px; padding:0; margin:0; }
+  #mira { position:absolute; left:50%; top:50%; width:6px; height:6px; margin:-3px; border-radius:50%; background:rgba(233,205,155,.5); }
+  #sangre { position:absolute; inset:0; box-shadow: inset 0 0 120px rgba(192,56,42,.0); transition: box-shadow .3s; }
+  #iconoMando { position:fixed; right:70px; bottom:22px; z-index:45; font-size:26px; pointer-events:none; text-shadow:0 2px 0 var(--tinta); }
+  #toast { position:fixed; left:50%; top:78px; transform:translateX(-50%); z-index:50; padding:8px 20px; font-weight:bold; font-size:18px; opacity:0; transition:opacity .4s; pointer-events:none; }
+
+  /* Ventanas */
+  .ventana { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:25; max-height:92vh; overflow:auto; }
+  #inventario { width: min(900px, 96vw); padding:10px 18px; } #inventario h2 { font-size:22px; margin-bottom:4px; } #inventario button.btn { padding:6px 22px; margin:4px; }
+  .cols { display:flex; gap:20px; flex-wrap:wrap; }
+  .cols > div { flex:1; min-width:260px; }
+  .item { display:flex; align-items:center; gap:10px; padding:2px 8px; border-radius:8px; background:rgba(127,224,232,.08); margin:3px 0; }
+  .item canvas { width:30px; height:30px; flex:none; }
+  .item .n { flex:1; } .item .c { font-weight:bold; }
+  .receta { display:flex; align-items:center; gap:10px; padding:4px 8px; border-radius:8px; background:rgba(127,224,232,.08); margin:4px 0; }
+  .receta .t { flex:1; font-size:14px; } .receta .t small { display:block; opacity:.75; }
+  .receta button { font-size:14px; padding:5px 12px; margin:0; }
+  .receta.hecha { opacity:.5; }
+  #mapaGrande { width:min(900px,96vw); text-align:center; }
+  #mapaGrande canvas { width:min(820px, 90vw); height:min(500px, 56vh); border:3px solid var(--tinta); border-radius:10px; background:#0d1b28; }
+  #mapaPct { font-size:18px; font-weight:bold; color:var(--oro); margin:6px 0; }
+  #diario { width:min(720px,96vw); }
+  #diario .tabs { display:flex; gap:6px; margin-bottom:8px; } #diario .tabs button { margin:0; padding:6px 18px; font-size:16px; }
+  #diarioTexto { max-height:56vh; overflow:auto; padding-right:6px; font-size:15px; }
+  #diarioTexto li { margin:4px 0; } #diarioTexto ul { padding-left:20px; margin:4px 0; }
+  .lore { padding:6px 10px; border-left:3px solid var(--oro); background:rgba(242,208,96,.07); margin:5px 0; font-style:italic; }
+  .lore.vacio { border-left-color:#4a6460; opacity:.55; font-style:normal; }
+  .fac { margin-bottom:12px; } .fac h3 { color:var(--oro); }
+  .ayuda { font-size:13px; opacity:.85; margin-top:8px; }
+  table.controles { border-collapse:collapse; font-size:14px; } table.controles td, table.controles th { padding:3px 12px; border-bottom:1px solid rgba(233,205,155,.18); text-align:left; }
+  table.controles th { color:var(--cian); }
+
+  /* Táctil */
+  #tactil { position:fixed; inset:0; z-index:12; pointer-events:none; }
+  #tactil .joy { position:absolute; left:30px; bottom:30px; width:140px; height:140px; border-radius:50%; background:rgba(233,205,155,.15); border:3px solid rgba(27,33,53,.6); pointer-events:auto; }
+  #tactil .joy i { position:absolute; left:45px; top:45px; width:50px; height:50px; border-radius:50%; background:rgba(233,205,155,.6); border:3px solid var(--tinta); }
+  #tactil .botones { position:absolute; right:24px; bottom:90px; display:grid; grid-template-columns: repeat(3, 64px); gap:10px; pointer-events:auto; }
+  #tactil .botones button { width:64px; height:64px; border-radius:50%; font-size:12px; padding:0; margin:0; }
+  #tactil .arriba { position:absolute; right:80px; top:12px; pointer-events:auto; display:flex; gap:6px; }
+  #tactil .arriba button { font-size:13px; padding:6px 10px; margin:0; }
+</style>
+</head>
+<body>
+<canvas id="juego"></canvas>
+
+<div id="hud" class="oculto">
+  <div id="sangre"></div>
+  <div id="mira"></div>
+  <div id="vitales">
+    <div id="nivel">Nivel 1</div>
+    <div class="barra-v" id="bVida"><i></i><span></span></div>
+    <div class="barra-v" id="bRes"><i></i><span></span></div>
+    <div class="barra-v" id="bXp"><i></i></div>
+    <div id="estados"></div>
+  </div>
+  <canvas id="brujulaHud"></canvas>
+  <canvas id="minimapa"></canvas>
+  <div id="region"></div>
+  <div id="infoHud"></div>
+  <div id="jefeBarra" class="oculto"><div id="jefeNombre"></div><div class="barra-v"><i></i></div></div>
+  <div id="barraRapida"></div>
+  <div id="chat"></div>
+  <div id="aviso"><h2></h2><p></p></div>
+  <div id="interaccion" class="panel oculto"></div>
+  <div id="textosFlotantes"></div>
+  <button class="btn" id="btnMudo" title="Silencio (N)">🔊</button>
+</div>
+<div id="iconoMando" class="oculto" title="Mando conectado">🎮</div>
+<div id="toast" class="panel"></div>
+
+<div id="tactil" class="oculto">
+  <div class="joy"><i></i></div>
+  <div class="arriba"><button class="btn" data-t="inv">Mochila</button><button class="btn" data-t="mapa">Mapa</button><button class="btn" data-t="diario">Diario</button><button class="btn" data-t="pausa">❚❚</button></div>
+  <div class="botones">
+    <button class="btn" data-t="usar">Cantimp.</button><button class="btn" data-t="inter">Usar</button><button class="btn" data-t="saltar">Saltar</button>
+    <span></span><button class="btn" data-t="esquivar">Rodar</button><button class="btn" data-t="atacar">Destello</button>
+  </div>
+</div>
+
+<div id="carga" class="pantalla"><div class="panel" style="text-align:center"><h2>Mundo Infinito II</h2><div id="cargaTexto">Trazando el mapa…</div><div class="barra"><i></i></div></div></div>
+
+<div id="titulo" class="pantalla oculto">
+  <div class="logo">Mundo Infinito II</div>
+  <div class="sub">Un mundo antiguo, sin final y sin dueño. Descúbrelo.</div>
+  <div class="menu">
+    <button class="btn" id="bJugar">Jugar</button>
+    <button class="btn" id="bControles">Controles</button>
+    <button class="btn" id="bCreditos">Créditos</button>
+  </div>
+  <div class="pista">Teclado y ratón o mando: cambia de uno a otro cuando quieras</div>
+</div>
+
+<div id="pControles" class="pantalla velo oculto" style="z-index:40">
+  <div class="panel">
+    <h2>Controles</h2>
+    <table class="controles">
+      <tr><th>Acción</th><th>Teclado y ratón</th><th>Mando</th></tr>
+      <tr><td>Moverse</td><td>W A S D</td><td>Stick izquierdo</td></tr>
+      <tr><td>Cámara</td><td>Ratón (clic para capturarlo) · rueda: zoom</td><td>Stick derecho · RB y RT: zoom</td></tr>
+      <tr><td>Saltar</td><td>Espacio</td><td>A</td></tr>
+      <tr><td>Destello (ataque)</td><td>Clic izquierdo o F</td><td>X</td></tr>
+      <tr><td>Correr</td><td>Mayús (mantener)</td><td>Stick izquierdo a fondo</td></tr>
+      <tr><td>Rodar</td><td>C</td><td>B</td></tr>
+      <tr><td>Opciones (velocidad)</td><td>O</td><td>—</td></tr>
+      <tr><td>Pedir un cambio al constructor</td><td>T</td><td>Select mantenido</td></tr>
+      <tr><td>Interactuar</td><td>E</td><td>Y</td></tr>
+      <tr><td>Cantimplora</td><td>Q</td><td>LB</td></tr>
+      <tr><td>Mochila y fabricación</td><td>I o Tab</td><td>Select / Back</td></tr>
+      <tr><td>Mapa</td><td>M</td><td>Cruceta arriba</td></tr>
+      <tr><td>Diario</td><td>J</td><td>Cruceta abajo</td></tr>
+      <tr><td>Pausa</td><td>Esc o P</td><td>Start</td></tr>
+      <tr><td>Silenciar</td><td>N · botón de altavoz</td><td>R3 (pulsar stick derecho)</td></tr>
+      <tr><td>Menús</td><td>Flechas · Intro · Esc</td><td>Cruceta o stick · A · B</td></tr>
+    </table>
+    <div style="text-align:center"><button class="btn" data-cerrar>Volver</button></div>
+  </div>
+</div>
+
+<div id="pCreditos" class="pantalla velo oculto" style="z-index:40">
+  <div class="panel" style="max-width:520px;text-align:center">
+    <h2>Créditos</h2>
+    <p>Mundo Infinito II — una aventura de exploración low-poly.<br>Mundo, enemigos y sonido generados por código (Three.js y Web Audio).<br>Explorador, ilustraciones y música del proyecto.<br>Shaders adaptados de glsl-studies (MIT): placas de hielo de «Pancake ice with raised rims»; incluye «Hash without Sine» de David Hoskins (MIT).<br>Curva de tono ACES: ajuste de Krzysztof Narkowicz.</p>
+    <button class="btn" data-cerrar>Volver</button>
+  </div>
+</div>
+
+<div id="pPausa" class="pantalla velo oculto">
+  <div class="panel" style="text-align:center">
+    <h2>Pausa</h2>
+    <button class="btn" id="bSeguir">Seguir</button><br>
+    <button class="btn" id="bPControles">Controles</button><br>
+    <button class="btn" id="bMudoP">Silencio</button><br>
+    <button class="btn" id="bSalir">Volver al título</button>
+  </div>
+</div>
+
+<div id="pFin" class="pantalla velo oculto">
+  <div class="panel" style="text-align:center;max-width:600px">
+    <h1 id="finTitulo"></h1>
+    <p id="finTexto" style="line-height:1.5"></p>
+    <div id="finBotones"></div>
+  </div>
+</div>
+
+<div id="inventario" class="ventana panel oculto">
+  <h2>Mochila del explorador</h2>
+  <div class="cols">
+    <div><h3>Recursos</h3><div id="listaInv"></div><h3 style="margin-top:12px">Equipo</h3><div id="listaEquipo"></div></div>
+    <div><h3>Fabricar</h3><div id="listaRecetas"></div><div id="listaUsar"></div></div>
+  </div>
+  <div style="text-align:center"><button class="btn" id="bCerrarInv">Cerrar</button></div>
+  <div class="ayuda" id="ayudaInv"></div>
+</div>
+
+<div id="mapaGrande" class="ventana panel oculto">
+  <h2>Mapa incompleto</h2>
+  <canvas id="mapaCanvas"></canvas>
+  <div id="mapaPct"></div>
+  <div class="ayuda">Solo se dibuja lo que has pisado · ▲ tú · ✦ santuario · Π ruina · ⛺ campamento · ◖ cueva</div>
+  <button class="btn" id="bCerrarMapa">Cerrar</button>
+  <div class="ayuda" id="ayudaMapa"></div>
+</div>
+
+<div id="diario" class="ventana panel oculto">
+  <h2>Diario del explorador</h2>
+  <div class="tabs"><button class="btn activa" id="tabLugares">Lugares</button><button class="btn" id="tabFacciones">Facciones</button></div>
+  <div id="diarioTexto"></div>
+  <div style="text-align:center"><button class="btn" id="bCerrarDiario">Cerrar</button></div>
+  <div class="ayuda" id="ayudaDiario"></div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+<script type="module" src="js/pedir.js"></script>
+<script type="module" src="js/opciones.js"></script>
+<script type="module" src="js/guardado.js"></script>
+<script type="module" src="js/fps.js"></script>
+</body>
+</html>

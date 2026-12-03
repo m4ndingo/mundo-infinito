@@ -1,0 +1,67 @@
+{
+ "elemento": "guardian",
+ "fichero": "modelo-guardian.glb",
+ "nombre_original": "drugd-r-the-golem-animated.glb",
+ "origen": "",
+ "autor": "",
+ "licencia": "",
+ "tramo": "glb_paleta",
+ "atribucion": "",
+ "tamaño": 1558332,
+ "animaciones": [
+  "Attack1",
+  "Attack3",
+  "Defence2",
+  "Idle",
+  "Walk",
+  "Defence1",
+  "Attack2",
+  "Defence3",
+  "IdlePieces"
+ ],
+ "huesos": [
+  "Boulder.r_12",
+  "Fingerback_9",
+  "Fingerfront_7",
+  "Fingermiddel_8",
+  "Frontarm.l_10",
+  "GLTF_created_0_rootJoint",
+  "Head_0",
+  "Leglow.l_6",
+  "Leglow.r_5",
+  "Legup.l_2",
+  "Legup.r_3",
+  "ROOT_4",
+  "Shoulder.l_11",
+  "Shoulder.r_13",
+  "Torso_1"
+ ],
+ "mallas": [
+  "Object_0",
+  "Object_1"
+ ],
+ "materiales": [
+  {
+   "nombre": "Material.002",
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "textura": true
+  },
+  {
+   "nombre": "Emission",
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "textura": true
+  }
+ ],
+ "triangulos": 2768,
+ "texturas": 1
+}

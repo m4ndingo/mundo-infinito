@@ -1,0 +1,30 @@
+{
+ "elemento": "gema-luz",
+ "fichero": "modelo-gema-luz.glb",
+ "nombre_original": "gem-pink.glb",
+ "origen": "",
+ "autor": "",
+ "licencia": "",
+ "tramo": "glb_paleta",
+ "atribucion": "",
+ "tamaño": 13652,
+ "animaciones": [],
+ "huesos": [],
+ "mallas": [
+  "UI_Gem_Pink"
+ ],
+ "materiales": [
+  {
+   "nombre": "Atlas",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "textura": true
+  }
+ ],
+ "triangulos": 44,
+ "texturas": 1
+}

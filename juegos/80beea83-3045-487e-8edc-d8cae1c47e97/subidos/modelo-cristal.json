@@ -1,0 +1,30 @@
+{
+ "elemento": "cristal",
+ "fichero": "modelo-cristal.glb",
+ "nombre_original": "crystal.glb",
+ "origen": "",
+ "autor": "",
+ "licencia": "",
+ "tramo": "glb_paleta",
+ "atribucion": "",
+ "tamaño": 35328,
+ "animaciones": [],
+ "huesos": [],
+ "mallas": [
+  "crystal_4"
+ ],
+ "materiales": [
+  {
+   "nombre": "Material.004",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "textura": true
+  }
+ ],
+ "triangulos": 378,
+ "texturas": 1
+}

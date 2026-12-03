@@ -1,0 +1,89 @@
+{
+ "elemento": "cangrejo",
+ "fichero": "modelo-cangrejo.glb",
+ "nombre_original": "dancing-crab-uca-mjoebergi.glb",
+ "origen": "",
+ "autor": "",
+ "licencia": "",
+ "tramo": "glb_paleta",
+ "atribucion": "",
+ "tamaño": 4410308,
+ "animaciones": [
+  "Dance"
+ ],
+ "huesos": [
+  "Leg1:ikHandle1_00",
+  "Leg1:joint7_01",
+  "Leg1:joint8_02",
+  "Leg1:joint9_03",
+  "Leg2:ikHandle1_04",
+  "Leg2:joint7_05",
+  "Leg2:joint8_06",
+  "Leg2:joint9_07",
+  "Leg3:ikHandle1_08",
+  "Leg3:joint7_09",
+  "Leg3:joint8_010",
+  "Leg3:joint9_011",
+  "Leg:ikHandle1_012",
+  "Leg:joint7_013",
+  "Leg:joint8_014",
+  "Leg:joint9_015",
+  "LegR_1:Leg3:ikHandle1_016",
+  "LegR_1:Leg3:joint7_017",
+  "LegR_1:Leg3:joint8_018",
+  "LegR_1:Leg3:joint9_019",
+  "LegR_2:Leg3:ikHandle1_020",
+  "LegR_2:Leg3:joint7_021",
+  "LegR_2:Leg3:joint8_022",
+  "LegR_2:Leg3:joint9_023",
+  "LegR_:Leg3:ikHandle1_024",
+  "LegR_:Leg3:joint7_025",
+  "LegR_:Leg3:joint8_026",
+  "LegR_:Leg3:joint9_027",
+  "_rootJoint",
+  "ikHandle1_028",
+  "joint10_030",
+  "joint11_031",
+  "joint12_032",
+  "joint13_033",
+  "joint14_034",
+  "joint15_035",
+  "joint1_029",
+  "joint2_036",
+  "joint3_037",
+  "joint4_038",
+  "joint5_039",
+  "joint6_040",
+  "joint7_041",
+  "joint8_042",
+  "joint9_043"
+ ],
+ "mallas": [
+  "AssembledTris:polySurface17_FullyAssembled:initialShadingGroup1_0",
+  "pPlane1_AOFLoor_0"
+ ],
+ "materiales": [
+  {
+   "nombre": "FullyAssembledinitialShadingGroup1",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "textura": true
+  },
+  {
+   "nombre": "AOFLoor",
+   "color": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "textura": true
+  }
+ ],
+ "triangulos": 3084,
+ "texturas": 4
+}
