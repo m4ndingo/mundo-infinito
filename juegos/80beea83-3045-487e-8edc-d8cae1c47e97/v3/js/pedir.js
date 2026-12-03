@@ -170,7 +170,7 @@ function pintarIdeas() {
       let hora = ""; try { hora = new Date(i.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); } catch (e) {}
       sm.textContent = [i.version, hora, n ? (n === 1 ? "1 imagen" : n + " imágenes") : "", hayLugar ? `en (${c.x}, ${c.z})${c.bioma ? " · " + c.bioma : ""}` : ""].filter(Boolean).join(" · "); li.appendChild(sm);
       const acc = document.createElement("div"); acc.className = "acc"; const boton = (t, titulo, f) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.title = titulo; b.onclick = f; acc.appendChild(b); return b; };
-      if (hayLugar) boton("📍 Ir allí", c.yaw != null ? "Te lleva al sitio y pone la cámara como estaba" : "Te lleva al sitio (esta idea no guardó hacia dónde mirabas)", () => irAIdea(i));
+      if (hayLugar) boton(c.yaw != null ? "📍 Ir allí" : "📍 Ir allí (sin cámara)", c.yaw != null ? "Te lleva al sitio y pone la cámara como estaba" : "Te lleva al sitio (esta idea no guardó hacia dónde mirabas)", () => irAIdea(i));
       boton("✏ Editar", "Cambiar el texto de esta idea", () => editarIdea(i, li, tx, acc));
       boton("🗑 Borrar", "Quitar esta idea de la lista", () => cambiarIdea("borrar", { t: i.t }, "🗑 Idea borrada"));
       li.appendChild(acc); ol.appendChild(li); } }
@@ -189,7 +189,7 @@ async function apuntarIdea(texto, imagenes) {
 function irAIdea(i) {
   const j = J(), c = i.contexto || {}; cerrar(); j.teletransportar(c.x, c.z);
   if (c.yaw != null) { j.camara.yaw = c.yaw; if (c.pitch != null) j.camara.pitch = c.pitch; if (j.jugador) j.jugador.rot = c.yaw; }
-  etiqueta(`📍 Estás donde apuntaste: «${(i.texto || "").slice(0, 60)}${(i.texto || "").length > 60 ? "…" : ""}»`, false, 6000);
+  etiqueta(`📍 Estás donde apuntaste: «${(i.texto || "").slice(0, 60)}${(i.texto || "").length > 60 ? "…" : ""}»` + (c.yaw != null ? "" : " · esta idea es anterior y no guardó hacia dónde mirabas"), false, 7000);
 }
 function editarIdea(i, li, tx, acc) {
   if (li.querySelector("textarea")) return;
