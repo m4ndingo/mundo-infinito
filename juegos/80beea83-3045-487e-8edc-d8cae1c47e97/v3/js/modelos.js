@@ -788,11 +788,13 @@ function animadorClips(inst, mapa, extra) {
   for (const c of inst.clips) porNombre[c.name.split("|").pop()] = c;
   for (const [e, d] of Object.entries(mapa)) if (porNombre[d.clip]) { acc[e] = mixer.clipAction(acc[d.clip + "#"] ? porNombre[d.clip].clone() : porNombre[d.clip]); acc[d.clip + "#"] = true; acc[e].timeScale = d.vel || 1; }
   let actual = null, tPrev = null;
-  return (t, estado) => {
+  // `fijo` (segundos dentro del clip): el juego lleva el compás del clip, para que el golpe caiga en el instante exacto del daño.
+  return (t, estado, fijo) => {
     const dt = tPrev == null ? 0 : Math.min(0.1, Math.max(0, t - tPrev)); tPrev = t;
     const a = acc[estado] || acc.quieto;
     if (a && a !== actual) { a.reset().setEffectiveWeight(1).play(); if (actual) actual.crossFadeTo(a, 0.2, false); actual = a; }
-    mixer.update(dt); if (extra) extra(t, estado, dt);
+    mixer.update(dt); if (fijo != null && a) { a.time = Math.min(fijo, a.getClip().duration - 0.01); mixer.update(0); }
+    if (extra) extra(t, estado, dt);
   };
 }
 // Halo de luz (efecto, no geometría del modelo): un plano que mira a la cámara con degradado radial aditivo.
@@ -830,9 +832,14 @@ const ENEMIGO_GLB = {
   // Guardián de ruina: gólem del GLB en piedra gris verdosa con musgo y núcleo azul; usa sus clips.
   guardian() {
     const g = grp(), i = instanciar("guardian"); g.add(i.obj);
-    const nucleos = []; i.modelo.traverse(o => { if (o.isMesh && o.material && /Emission/.test(o.material.name)) { o.material = o.material.clone(); nucleos.push(o.material); } });
+    const nucleos = []; let azul = null; i.modelo.traverse(o => { if (o.isMesh && o.material && /Emission/.test(o.material.name)) { o.material = o.material.clone(); o.material.userData.nucleo = true; nucleos.push(o.material); } });
     g.userData.anim = animadorClips(i, { quieto: { clip: "Idle" }, mover: { clip: "Walk" }, atacar: { clip: "Attack1" }, dano: { clip: "Defence1" }, reposo: { clip: "IdlePieces" } },
-      (t, e) => nucleos.forEach(m => m.emissiveIntensity = e === "atacar" ? 2.6 + Math.sin(t * 14) * 0.6 : 1.3 + Math.sin(t * 2) * 0.25));
+      // El núcleo cuenta la fase del ataque: azul en calma, naranja cada vez más vivo al preparar, blanco al golpear y casi apagado en el reposo.
+      (t, e) => { const f = g.userData.fase, k = g.userData.faseK || 0; if (!azul && nucleos[0]) azul = nucleos[0].emissive.clone();
+        nucleos.forEach(m => { if (f === "prep") { m.emissive.setRGB(1, 0.42 - k * 0.2, 0.08); m.emissiveIntensity = 1.6 + k * 2.4 + Math.sin(t * 22) * 0.4 * k; }
+          else if (f === "golpe") { m.emissive.setRGB(1, 0.85, 0.6); m.emissiveIntensity = 4; }
+          else if (f === "reposo") { m.emissive.copy(azul); m.emissiveIntensity = 0.12; }
+          else { m.emissive.copy(azul); m.emissiveIntensity = e === "atacar" ? 2.6 + Math.sin(t * 14) * 0.6 : 1.3 + Math.sin(t * 2) * 0.25; } }); });
     return sombras(g);
   },
 };

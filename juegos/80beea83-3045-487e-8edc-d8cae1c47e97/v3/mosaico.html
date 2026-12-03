@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- Mosaico de pruebas: cuatro partidas del juego a la vez en UNA sola ventana, en cuadrícula de 2×2 (lo abre prueba.py).
+     Cada partida mide 1280×720 por dentro y se ve reducida para caber en su celda. No forma parte del juego. -->
+<html lang="es"><head><meta charset="utf-8"><title>Mundo Infinito II · pruebas en mosaico</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #0d1b28; overflow: hidden; }
+  #rejilla { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .celda { position: relative; overflow: hidden; outline: 1px solid #1f5366; }
+  .celda iframe { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; border: 0; transform-origin: 0 0; }
+  .celda b { position: absolute; left: 6px; top: 4px; z-index: 2; font: 600 12px "Trebuchet MS", sans-serif; color: #e9cd9b; background: rgba(13,27,40,.75); padding: 1px 7px; border-radius: 8px; pointer-events: none; }
+</style></head><body>
+<div id="rejilla">
+  <div class="celda"><iframe name="c0" src="index.html"></iframe></div>
+  <div class="celda"><iframe name="c1" src="index.html"></iframe></div>
+  <div class="celda"><iframe name="c2" src="index.html"></iframe></div>
+  <div class="celda"><iframe name="c3" src="index.html"></iframe></div>
+</div>
+<script>
+  function encajar() { const s = Math.min(innerWidth / 2 / 1280, innerHeight / 2 / 720);
+    for (const f of document.querySelectorAll("iframe")) { f.style.transform = `scale(${s})`; const c = f.parentElement; f.style.left = Math.max(0, (c.clientWidth - 1280 * s) / 2) + "px"; f.style.top = Math.max(0, (c.clientHeight - 720 * s) / 2) + "px"; } }
+  // Se encaja una vez (y cuando lo pide la prueba, tras poner la pantalla completa). No se escucha «resize»: una captura puede
+  // cambiar un instante el tamaño de la página y el mosaico no debe encogerse por ello.
+  encajar(); window.encajar = encajar;
+</script></body></html>

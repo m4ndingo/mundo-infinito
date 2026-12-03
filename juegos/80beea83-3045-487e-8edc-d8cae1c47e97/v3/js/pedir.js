@@ -21,7 +21,18 @@ css.textContent = `
 #pedirEtq { position: fixed; left: 14px; bottom: 96px; z-index: 55; max-width: 46vw; background: rgba(16,26,44,.82); border: 1px solid #1f5366; border-radius: 999px; padding: 5px 12px; color: #cfe6e6; font: 13px "Trebuchet MS", sans-serif; pointer-events: none; transition: opacity .4s; }
 #pedirEtq.error { border-color: #c0584a; color: #f0c0b0; }
 #pedirIdeas { position: fixed; left: 14px; bottom: 130px; z-index: 55; background: rgba(16,26,44,.82); border: 1px solid #1f5366; border-radius: 999px; padding: 5px 12px; color: #e9cd9b; font: 13px "Trebuchet MS", sans-serif; display: none; pointer-events: none; }
-#pedirIdeas.enviar { pointer-events: auto; cursor: pointer; border-color: #e9cd9b; }
+#pedirIdeas.hay { pointer-events: auto; cursor: pointer; }
+#pedirIdeas.enviar { border-color: #e9cd9b; }
+#pedirToken { margin-top: 10px; border-top: 1px solid #344a5a; padding-top: 8px; font-size: 12.5px; color: #9fb0b8; }
+#pedirToken input { margin-left: 6px; width: 190px; background: rgba(8,14,26,.7); color: #dfe9ea; border: 1px solid #344a5a; border-radius: 6px; padding: 3px 7px; font: inherit; }
+#pedirToken small { display: block; margin-top: 4px; color: #e9cd9b; }
+#pedirLista { display: none; margin-top: 12px; border-top: 1px solid #344a5a; padding-top: 8px; max-height: 34vh; overflow-y: auto; }
+#pedirLista h4 { margin: 0 0 6px; font-size: 13.5px; color: #e9cd9b; font-weight: 600; }
+#pedirLista ol { margin: 0; padding-left: 22px; } #pedirLista li { margin: 0 0 7px; font-size: 13.5px; line-height: 1.35; color: #dfe9ea; } #pedirLista li small { display: block; color: #9fb0b8; font-size: 12px; }
+#pedirLista li .acc { display: flex; gap: 6px; margin-top: 3px; flex-wrap: wrap; }
+#pedirCaja #pedirLista li .acc button { background: transparent; color: #cfe6e6; border: 1px solid #344a5a; border-radius: 6px; padding: 2px 9px; font-size: 12px; font-weight: 400; }
+#pedirCaja #pedirLista li .acc button:hover { border-color: #e9cd9b; color: #e9cd9b; }
+#pedirLista li textarea { width: 100%; min-height: 54px; box-sizing: border-box; margin-top: 2px; font-size: 13.5px; }
 #pedirCaja p.aviso { margin: 0 0 8px; color: #e9cd9b; font-size: 13.5px; display: none; }
 #pedirCaja button[data-a=enviarIdeas] { display: none; margin-top: 10px; width: 100%; }
 .pedirAdj { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
@@ -47,11 +58,23 @@ caja.innerHTML = `<h3>Pedir un cambio al constructor</h3><p class="aviso" data-e
 <div class="pedirAdj" data-e="adj"></div>
 <label class="previa"><input type="checkbox" data-a="previa"> Enséñame antes una foto de cómo quedará y espera mi visto bueno</label>
 <div class="fila"><small>Intro: enviar · Esc: cancelar<br>Ctrl+V o arrastrar: adjuntar imagen</small><span><button class="sec" data-a="cancelar">Cancelar</button> <button data-a="enviar">Enviar</button></span></div>
-<button data-a="enviarIdeas"></button>`;
+<div id="pedirLista"><h4></h4><ol></ol></div>
+<button data-a="enviarIdeas"></button>
+<div id="pedirToken"><label><span data-e="candado"></span> Token de administrador <input type="password" data-a="token" autocomplete="off" spellcheck="false" placeholder="opcional"></label><small data-e="sinToken"></small></div>`;
 const etq = document.createElement("div"); etq.id = "pedirEtq"; etq.style.opacity = 0;
 const etqIdeas = document.createElement("div"); etqIdeas.id = "pedirIdeas";
 document.body.append(caja, etq, etqIdeas);
 const area = caja.querySelector("textarea"), previa = caja.querySelector("[data-a=previa]");
+// Token de administrador (fase 11b del servidor): cuando el juego publicado sea público, hablar con el constructor lo exige. Se guarda en este
+// navegador y viaja en la cabecera X-Admin-Token; sin él, el servidor guarda el mensaje como idea. En local la cabecera se ignora.
+const CLAVE_TOKEN = "patatina-admin-token", campoToken = caja.querySelector("[data-a=token]");
+const leerToken = () => { try { return (localStorage.getItem(CLAVE_TOKEN) || "").trim(); } catch (e) { return ""; } };
+const cabeceras = () => { const t = leerToken(); return { "Content-Type": "application/json", ...(t ? { "X-Admin-Token": t } : {}) }; };
+const enLocal = /^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname);
+function pintarToken() { const t = leerToken(); caja.querySelector("[data-e=candado]").textContent = t ? "🔒" : "🔓";
+  caja.querySelector("[data-e=sinToken]").textContent = t || enLocal ? "" : "Sin token: si el juego es público, lo que mandes se guarda como idea."; }
+campoToken.value = leerToken(); pintarToken();
+campoToken.addEventListener("input", () => { try { const t = campoToken.value.trim(); if (t) localStorage.setItem(CLAVE_TOKEN, t); else localStorage.removeItem(CLAVE_TOKEN); } catch (e) {} pintarToken(); });
 prepararAdjuntos(caja);
 try { previa.checked = localStorage.getItem("pedir-foto-previa") === "1"; } catch (e) {}
 previa.addEventListener("change", () => { try { localStorage.setItem("pedir-foto-previa", previa.checked ? "1" : "0"); } catch (e) {} area.focus(); }); // devuelve el foco al texto
@@ -81,7 +104,7 @@ async function responderPropuesta(aprobada) {
   if (!aprobada && propArea.style.display === "none") { propArea.style.display = "block"; prop.querySelector("[data-a=cambiar]").textContent = "✏️ Enviar cambios"; setTimeout(() => propArea.focus(), 0); return; }
   const imagenes = aprobada ? [] : adjuntos.slice(), texto = aprobada ? "" : (propArea.value.trim() || (imagenes.length ? "(mira la imagen adjunta)" : "")); if (!aprobada && !texto) { propArea.focus(); return; }
   try {
-    const r = await fetch(`${API}/${pendiente}/respuesta`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aprobada, texto, ...(imagenes.length ? { imagenes } : {}) }) });
+    const r = await fetch(`${API}/${pendiente}/respuesta`, { method: "POST", headers: cabeceras(), body: JSON.stringify({ aprobada, texto, ...(imagenes.length ? { imagenes } : {}) }) });
     if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || `el servidor respondió ${r.status}`); }
     propuesta = null; cerrarPropuesta(); etiqueta(aprobada ? "✅ Propuesta aprobada: el constructor la está programando…" : "✏️ Cambios enviados: esperando otra propuesta…");
   } catch (e) { etiqueta("✉ No se pudo responder a la propuesta: " + e.message, true, 8000); }
@@ -126,17 +149,31 @@ function etiqueta(texto, error = false, dur = 0) {
 // Ideas apuntadas (fase 9p): la T funciona siempre. Si el constructor está ocupado, la idea se apunta en el servidor
 // (POST /ideas) y, cuando queda libre, se envían todas juntas (POST /ideas/enviar, que devuelve un req_id como el de un mensaje).
 const API_IDEAS = `/api/juegos/${ID}/ideas`;
-let nIdeas = 0, ocupado = null, ideasOk = false;
+let nIdeas = 0, ocupado = null, ideasOk = false, ideas = [];
 const modoApuntar = () => ocupado != null || !!pendiente;
 async function consultarIdeas() {
   try { const r = await fetch(API_IDEAS, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); const d = await r.json();
-    nIdeas = Array.isArray(d.ideas) ? d.ideas.length : (Number(d.ideas) || 0); ocupado = d.ocupado ?? null; ideasOk = true; } catch (e) { ideasOk = false; ocupado = null; }
+    ideas = Array.isArray(d.ideas) ? d.ideas : []; nIdeas = Array.isArray(d.ideas) ? d.ideas.length : (Number(d.ideas) || 0); ocupado = d.ocupado ?? null; ideasOk = true; } catch (e) { ideasOk = false; ocupado = null; }
   pintarIdeas();
 }
 function pintarIdeas() {
   const libre = !modoApuntar(), plural = nIdeas === 1 ? "idea" : "ideas";
-  etqIdeas.style.display = nIdeas ? "block" : "none"; etqIdeas.classList.toggle("enviar", libre && nIdeas > 0);
-  etqIdeas.textContent = !nIdeas ? "" : libre ? `📨 Enviar ${nIdeas === 1 ? "la idea" : "las " + nIdeas + " ideas"} (o pulsa T)` : `📝 ${nIdeas} ${plural} ${nIdeas === 1 ? "apuntada" : "apuntadas"}`;
+  // La etiqueta ya no envía al pulsarla: abre la caja con la lista de ideas apuntadas, para repasarlas antes de mandarlas (petición del usuario).
+  etqIdeas.style.display = nIdeas ? "block" : "none"; etqIdeas.classList.toggle("hay", nIdeas > 0); etqIdeas.classList.toggle("enviar", libre && nIdeas > 0);
+  etqIdeas.textContent = !nIdeas ? "" : `📝 ${nIdeas} ${plural} ${nIdeas === 1 ? "apuntada" : "apuntadas"} · clic o T para ${libre ? "revisar y enviar" : "revisar"}`;
+  const lista = caja.querySelector("#pedirLista"), ol = lista.querySelector("ol"); lista.style.display = nIdeas ? "block" : "none";
+  lista.querySelector("h4").textContent = nIdeas === 1 ? "Tu idea apuntada" : `Tus ${nIdeas} ideas apuntadas`;
+  const firma = JSON.stringify(ideas.map(i => [i.t, i.texto]));
+  if (ol.dataset.firma !== firma && !ol.querySelector("textarea")) { ol.dataset.firma = firma; ol.textContent = "";   // no se repinta mientras se edita una idea
+    for (const i of ideas) { const li = document.createElement("li"), tx = document.createElement("span"); tx.textContent = i.texto || "(sin texto)"; li.appendChild(tx);
+      const sm = document.createElement("small"), n = (i.adjuntos || []).length, c = i.contexto || {}, hayLugar = Number.isFinite(c.x) && Number.isFinite(c.z);
+      let hora = ""; try { hora = new Date(i.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); } catch (e) {}
+      sm.textContent = [i.version, hora, n ? (n === 1 ? "1 imagen" : n + " imágenes") : "", hayLugar ? `en (${c.x}, ${c.z})${c.bioma ? " · " + c.bioma : ""}` : ""].filter(Boolean).join(" · "); li.appendChild(sm);
+      const acc = document.createElement("div"); acc.className = "acc"; const boton = (t, titulo, f) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.title = titulo; b.onclick = f; acc.appendChild(b); return b; };
+      if (hayLugar) boton("📍 Ir allí", c.yaw != null ? "Te lleva al sitio y pone la cámara como estaba" : "Te lleva al sitio (esta idea no guardó hacia dónde mirabas)", () => irAIdea(i));
+      boton("✏ Editar", "Cambiar el texto de esta idea", () => editarIdea(i, li, tx, acc));
+      boton("🗑 Borrar", "Quitar esta idea de la lista", () => cambiarIdea("borrar", { t: i.t }, "🗑 Idea borrada"));
+      li.appendChild(acc); ol.appendChild(li); } }
   caja.querySelector("[data-e=ocupado]").style.display = libre ? "none" : "block";
   caja.querySelector("[data-a=enviar]").textContent = libre ? "Enviar" : "📝 Apuntar";
   const b = caja.querySelector("[data-a=enviarIdeas]"); b.style.display = libre && nIdeas > 0 ? "block" : "none"; b.textContent = `📨 Enviar ${nIdeas === 1 ? "la idea apuntada" : "las " + nIdeas + " ideas apuntadas"}`;
@@ -148,15 +185,38 @@ async function apuntarIdea(texto, imagenes) {
     area.value = ""; adjuntos = []; pintarAdjuntos(); etiqueta("📝 Idea apuntada: la mandas cuando el constructor quede libre", false, 5000); await consultarIdeas();
   } catch (e) { etiqueta("📝 No se pudo apuntar la idea: " + e.message + " (el texto sigue en la caja)", true, 8000); }
 }
+// Repasar las ideas (petición del usuario): ir al sitio donde se apuntó, corregir el texto o borrarla.
+function irAIdea(i) {
+  const j = J(), c = i.contexto || {}; cerrar(); j.teletransportar(c.x, c.z);
+  if (c.yaw != null) { j.camara.yaw = c.yaw; if (c.pitch != null) j.camara.pitch = c.pitch; if (j.jugador) j.jugador.rot = c.yaw; }
+  etiqueta(`📍 Estás donde apuntaste: «${(i.texto || "").slice(0, 60)}${(i.texto || "").length > 60 ? "…" : ""}»`, false, 6000);
+}
+function editarIdea(i, li, tx, acc) {
+  if (li.querySelector("textarea")) return;
+  const ta = document.createElement("textarea"); ta.maxLength = 1500; ta.value = i.texto || ""; ta.className = "editarIdea"; tx.style.display = "none"; acc.style.display = "none"; li.insertBefore(ta, tx);
+  const fila = document.createElement("div"); fila.className = "acc"; const fin = () => { ta.remove(); fila.remove(); tx.style.display = ""; acc.style.display = ""; };
+  const guardar = async () => { const t = ta.value.trim(); if (!t) { ta.focus(); return; } if (t === i.texto) { fin(); return; } if (await cambiarIdea("editar", { t: i.t, texto: t }, "✏ Idea corregida")) { fin(); pintarIdeas(); } };
+  for (const [txt, f] of [["Guardar", guardar], ["Cancelar", fin]]) { const b = document.createElement("button"); b.type = "button"; b.textContent = txt; b.onclick = f; fila.appendChild(b); }
+  li.appendChild(fila); ta.guardar = guardar; ta.cancelar = fin; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+}
+async function cambiarIdea(que, cuerpo, hecho) {
+  try {
+    const r = await fetch(`${API_IDEAS}/${que}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 404 || r.status === 405) throw new Error(d.error || `el servidor aún no permite ${que} ideas`);
+    if (!r.ok || d.error) throw new Error(d.error || `el servidor respondió ${r.status}`);
+    etiqueta(hecho, false, 4000); caja.querySelector("#pedirLista ol").dataset.firma = ""; await consultarIdeas(); return true;
+  } catch (e) { etiqueta(`No se pudo ${que} la idea: ${e.message}`, true, 8000); return false; }
+}
 async function enviarIdeas() {
   if (!nIdeas || modoApuntar()) return; if (abierta) cerrar();
   try {
-    const r = await fetch(API_IDEAS + "/enviar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version: VERSION }) });
+    const r = await fetch(API_IDEAS + "/enviar", { method: "POST", headers: cabeceras(), body: JSON.stringify({ version: VERSION }) });
     const d = await r.json().catch(() => ({})); if (!r.ok || !d.req_id) throw new Error(d.error || d.texto || `el servidor respondió ${r.status}`);
     nIdeas = 0; seguir(d.req_id); pintarIdeas(); etiqueta("📨 Ideas enviadas: esperando al constructor…");
   } catch (e) { etiqueta("📨 No se pudieron enviar las ideas: " + e.message, true, 8000); consultarIdeas(); }
 }
-etqIdeas.addEventListener("mousedown", (e) => { e.stopPropagation(); enviarIdeas(); });
+etqIdeas.addEventListener("mousedown", (e) => { e.stopPropagation(); e.preventDefault(); abrir(); });
 setInterval(() => { if (nIdeas || abierta) consultarIdeas(); }, 10000); consultarIdeas();
 
 function abrir() {
@@ -169,7 +229,8 @@ function abrir() {
 function cerrar() { if (!abierta) return; abierta = false; caja.style.display = "none"; area.blur(); J().congelar(false); }
 function contexto() {
   const j = J(), p = j.jugador; if (!p) return {};
-  return { x: Math.round(p.pos.x), z: Math.round(p.pos.z), bioma: j.bioma(p.pos.x, p.pos.z), nivel: p.nivel, vida: Math.round(p.vida), reliquias: [...p.reliquias], lugares: Object.keys(p.lugares).length, control: j.ultimoControl, ayuda: j.textoAyuda || "", opciones: window.opcionesJuego ? { ...window.opcionesJuego } : null };
+  const r2 = (v) => Math.round(v * 100) / 100;   // con hacia dónde se miraba, para poder volver al sitio exacto desde la lista de ideas
+  return { x: Math.round(p.pos.x), z: Math.round(p.pos.z), y: r2(p.pos.y), yaw: r2(j.camara.yaw), pitch: r2(j.camara.pitch), bioma: j.bioma(p.pos.x, p.pos.z), nivel: p.nivel, vida: Math.round(p.vida), reliquias: [...p.reliquias], lugares: Object.keys(p.lugares).length, control: j.ultimoControl, ayuda: j.textoAyuda || "", opciones: window.opcionesJuego ? { ...window.opcionesJuego } : null };
 }
 async function enviar() {
   const imagenes = adjuntos.slice(), texto = area.value.trim() || (imagenes.length ? "(mira la imagen adjunta)" : ""); if (!texto) { area.focus(); return; }
@@ -181,8 +242,9 @@ async function enviarTexto(texto, imagenes = []) {
   if (pendiente) { etiqueta("✉ Aún hay un cambio en curso; espera a que termine", false, 3500); return; }
   const ctx = contexto(); etiqueta("✉ Enviando al constructor…");
   try {
-    const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version: VERSION, texto, contexto: ctx, ...(imagenes.length ? { imagenes } : {}) }) });
+    const r = await fetch(API, { method: "POST", headers: cabeceras(), body: JSON.stringify({ version: VERSION, texto, contexto: ctx, ...(imagenes.length ? { imagenes } : {}) }) });
     const d = await r.json().catch(() => ({}));
+    if (d.apuntada) { etiqueta("📝 " + (d.aviso || "Tu mensaje se ha guardado como idea."), false, 8000); consultarIdeas(); return; }   // sin token válido en el juego público
     if (!r.ok || !d.req_id) throw new Error(d.error || d.texto || `el servidor respondió ${r.status}`);
     seguir(d.req_id); etiqueta("✉ Enviado: esperando al constructor…");
   } catch (e) { etiqueta("✉ No se pudo enviar: " + e.message, true, 8000); }
@@ -233,6 +295,9 @@ addEventListener("keydown", (e) => {
   }
   if (abierta) {
     e.stopImmediatePropagation();
+    const ed = document.activeElement && document.activeElement.classList.contains("editarIdea") ? document.activeElement : null;   // editando una idea apuntada
+    if (document.activeElement === campoToken) { if (e.code === "Escape" || e.code === "Enter") { e.preventDefault(); area.focus(); } return; }   // escribiendo el token: Intro no envía
+    if (ed) { if (e.code === "Escape") { e.preventDefault(); ed.cancelar(); } else if (e.code === "Enter" && !e.shiftKey) { e.preventDefault(); ed.guardar(); } return; }
     if (e.code === "Escape") { e.preventDefault(); cerrar(); }
     else if (e.code === "Enter" && !e.shiftKey) { e.preventDefault(); enviar(); }
     return;
@@ -255,4 +320,4 @@ let selT = 0, prev = [];
   prev = b;
 })();
 
-window.pedirCambio = { abrir, cerrar, enviarTexto, get propuesta() { return propuesta; }, get propuestaAbierta() { return propAbierta; }, get abierta() { return abierta; }, get pendiente() { return pendiente; }, get ideas() { return nIdeas; }, get ocupado() { return ocupado; }, enviarIdeas, consultarIdeas };
+window.pedirCambio = { abrir, cerrar, enviarTexto, get propuesta() { return propuesta; }, get propuestaAbierta() { return propAbierta; }, get abierta() { return abierta; }, get pendiente() { return pendiente; }, get ideas() { return nIdeas; }, get listaIdeas() { return ideas; }, get conToken() { return !!leerToken(); }, get ocupado() { return ocupado; }, enviarIdeas, consultarIdeas };

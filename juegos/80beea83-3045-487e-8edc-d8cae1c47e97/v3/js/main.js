@@ -128,7 +128,7 @@ const heroe = crearHeroeGLB(); escena.add(heroe);
 const H = heroe.userData.heroe;
 const sombraBlob = new THREE.Mesh(new THREE.CircleGeometry(0.5, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false }));
 sombraBlob.rotation.x = -Math.PI / 2; escena.add(sombraBlob);
-const gemaObj = crearObjeto("gema-luz"); gemaObj.scale.setScalar(1.8); gemaObj.visible = false; escena.add(gemaObj);
+const gemaObj = crearObjeto("gema-luz"); gemaObj.scale.setScalar(0.75); gemaObj.visible = false; escena.add(gemaObj);
 
 const cam = { yaw: Math.PI, pitch: 0.32, dist: 6.5 };
 let enemigos = [], proyectiles = [], botin = [], particulas = [];
@@ -267,8 +267,8 @@ function chat(quien, texto) {
 let avisoT = 0;
 function aviso(t, s = "", dur = 3.5, icono = "") { const a = $("aviso"); a.querySelector("h2").textContent = t; if (icono) a.querySelector("h2").insertAdjacentHTML("beforeend", " " + icono); a.querySelector("p").textContent = s; a.style.opacity = 1; avisoT = dur; }
 function anotar(t) { J.diario.push({ t, dia: Math.floor(tJuego / CICLO) + 1 }); }
-function flotante(pos, txt, color = "#fff1d0") {
-  const d = document.createElement("div"); d.className = "flota"; d.textContent = txt; d.style.color = color; $("textosFlotantes").appendChild(d);
+function flotante(pos, txt, color = "#fff1d0", grande = 0) {
+  const d = document.createElement("div"); d.className = "flota"; d.textContent = txt; d.style.color = color; if (grande) { d.style.fontSize = grande + "px"; d.style.fontWeight = "800"; } $("textosFlotantes").appendChild(d);
   particulas.push({ div: d, pos: pos.clone(), vida: 1.1 });
 }
 function pintarBarraRapida() {
@@ -551,7 +551,7 @@ function ganarXp(n) {
 function herirJugador(n, desde) {
   if (J.invul > 0 || estado !== "jugando") return;
   n = Math.round(n); J.vida -= n; J.invul = 0.5; audio.dano(); H.disparar("dano"); vibrar();
-  flotante(J.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), "-" + n, "#f07a5a");
+  flotante(J.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), "-" + n, "#ff7a5a", 26);
   $("sangre").style.boxShadow = "inset 0 0 140px rgba(192,56,42,.6)"; setTimeout(() => $("sangre").style.boxShadow = "", 250);
   if (desde) { const d = J.pos.clone().sub(desde).setY(0).normalize(); J.pos.addScaledVector(d, 0.6); }
   if (J.vida <= 0) { J.vida = 0; finPartida(false); }
@@ -700,7 +700,16 @@ function actualizarEnemigos(dt) {
     if (!e.jefe && d > 110) { escena.remove(e.obj, e.barra); enemigos.splice(enemigos.indexOf(e), 1); if (e.lugarId) estL(e.lugarId).poblado = false; continue; }
     // Los que acechan esperan quietos hasta que te acercas
     let vision = e.jefe ? 34 : e.def.acecha && e.alerta < 0 ? 7 : 16; let mov = false, anim = "quieto";
-    if (e.carga >= 0) { // preparando ataque
+    let fijo = null;
+    if (e.fase) { // gólem: preparación → golpe → reposo
+      e.faseT += dt; anim = "atacar"; enCombate = true; e.alerta = 8;
+      if (e.fase === "prep") { const k = Math.min(1, e.faseT / GOLEM.prep); e.obj.userData.faseK = k;
+        fijo = k < 0.78 ? k / 0.78 * 1.0 : 1.0 + (k - 0.78) / 0.22 * (GOLEM.clipGolpe - 1.0);   // brazo atrás despacio y, al final, el puño sale disparado
+        if (e.faseT >= GOLEM.prep) { e.fase = "golpe"; e.faseT = 0; golpeDeGolem(e); } }
+      else if (e.fase === "golpe") { fijo = GOLEM.clipGolpe + e.faseT / GOLEM.golpe * 0.1; if (e.faseT >= GOLEM.golpe) { e.fase = "reposo"; e.faseT = 0; } }
+      else { fijo = GOLEM.clipGolpe + 0.1 + Math.min(1, e.faseT / 1.0) * 0.6; if (e.faseT >= GOLEM.reposo) { e.fase = null; e.cd = 0.6; } }
+      mareoDeGolem(e);
+    } else if (e.carga >= 0) { // preparando ataque
       e.carga -= dt; anim = "atacar";
       if (e.carga < 0) {
         if (e.def.distancia) { const p = new THREE.Mesh(new THREE.IcosahedronGeometry(e.jefe ? 0.45 : 0.25), mat(0x7fe0e8, { emissive: 0x3d8d9b, emissiveIntensity: 1.5 }));
@@ -713,8 +722,8 @@ function actualizarEnemigos(dt) {
     } else if (d < vision && estado === "jugando") {
       enCombate = true; e.alerta = 8; e.rot = Math.atan2(J.pos.x - e.pos.x, J.pos.z - e.pos.z);
       if (d > e.def.rango) { mov = true; anim = "mover"; }
-      else if (e.cd <= 0) { e.carga = e.jefe ? 0.7 : 0.45; }
-      if (e.jefe && e.cd <= 0 && d < 10 && d > e.def.rango && Math.random() < 0.01) e.carga = 0.6;
+      else if (e.cd <= 0) { if (e.jefe && !e.def.distancia) prepararGolem(e); else e.carga = e.jefe ? 0.7 : 0.45; }
+      if (e.jefe && e.def.distancia && e.cd <= 0 && d < 10 && d > e.def.rango && Math.random() < 0.01) e.carga = 0.6;
     } else if (!e.def.acecha) { // vagar cerca de casa
       if (!e.dest || Math.hypot(e.dest.x - e.pos.x, e.dest.z - e.pos.z) < 1) e.dest = { x: e.casa.x + (Math.random() - .5) * 16, z: e.casa.z + (Math.random() - .5) * 16 };
       if (Math.sin(e.t * 0.7) > 0) { e.rot = Math.atan2(e.dest.x - e.pos.x, e.dest.z - e.pos.z); mov = true; anim = "mover"; }
@@ -728,7 +737,8 @@ function actualizarEnemigos(dt) {
     e.pos.y = Math.max(altura(e.pos.x, e.pos.z), e.tipo === "cangrejo" || e.jefe ? -1.2 : -0.3) + (e.def.vuela ? 1.3 : 0);
     e.obj.position.copy(e.pos); e.obj.rotation.y = e.rot;
     const s = e.golpeT > 0 ? 1 + e.golpeT * 0.6 : 1; e.obj.scale.set(s, 1 / s, s);
-    e.obj.userData.anim?.(e.t, anim);
+    e.obj.userData.fase = e.fase || null; e.obj.userData.anim?.(e.t, anim, fijo);
+    if (e.blancoT > 0) { e.blancoT -= dt; parpadeoBlanco(e, e.blancoT > 0); }
     e.barra.visible = e.vida < e.vidaMax && !e.jefe; e.barra.position.copy(e.pos).add(new THREE.Vector3(0, e.jefe ? 5.5 : 2.4, 0)); e.barra.quaternion.copy(camara.quaternion); ponerBarra(e.barra, e.vida / e.vidaMax);
     if (e.jefe) { $("jefeBarra").classList.toggle("oculto", d > 45); $("jefeNombre").textContent = `${e.def.nombre} · Nv ${e.nivel}`; $("jefeBarra").querySelector("i").style.width = (e.vida / e.vidaMax * 100) + "%"; }
   }
@@ -745,19 +755,76 @@ let chispasTotal = 0;
 function nuevaChispa(p, geo, vel, vida, color, crece = true) {
   const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.copy(p); escena.add(m); chispas.push({ m, vel, vida, t: 0, crece });
 }
+// ── Combate 1 contra 1 (petición del usuario, v3): el gólem ataca en tres fases que se leen de lado y el explorador da un tajo de luz ──
+// prep: se echa atrás, el núcleo se pone naranja y el suelo marca dónde caerá el puño · golpe: onda, polvo y daño en ese instante · reposo: encorvado y vulnerable.
+const GOLEM = { prep: 0.9, golpe: 0.25, reposo: 1.4, radio: 2.5, delante: 2.7, clipGolpe: 1.48, critico: 1.5 };
+const efectos = [];   // marcas en el suelo, ondas y tajos: mallas que viven un momento
+const matEfecto = (color, op, extra = {}) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide, ...extra });
+const geoDisco = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), geoAro = new THREE.RingGeometry(0.93, 1, 48).rotateX(-Math.PI / 2), geoOnda = new THREE.RingGeometry(0.78, 1, 48).rotateX(-Math.PI / 2), geoPalma = new THREE.SphereGeometry(0.2, 12, 8), geoPolvo = new THREE.IcosahedronGeometry(0.22, 0);   // facetado, como el resto del mundo
+function nuevoEfecto(tipo, geo, material, pos, vida, datos = {}) { const m = new THREE.Mesh(geo, material); m.position.copy(pos); m.renderOrder = 3; escena.add(m); const f = { tipo, m, t: 0, vida, op: material.opacity, ...datos }; efectos.push(f); return f; }
+function prepararGolem(e) {
+  e.fase = "prep"; e.faseT = 0; e.rot = Math.atan2(J.pos.x - e.pos.x, J.pos.z - e.pos.z);
+  const x = e.pos.x + Math.sin(e.rot) * GOLEM.delante, z = e.pos.z + Math.cos(e.rot) * GOLEM.delante, y = Math.max(altura(x, z), e.pos.y) + 0.14;
+  e.zona = new THREE.Vector3(x, y, z); const R = GOLEM.radio;
+  nuevoEfecto("zona", geoDisco, matEfecto(0xe0402c, 0.28), e.zona, GOLEM.prep, { e, R }).m.scale.setScalar(R);
+  nuevoEfecto("zona", geoAro, matEfecto(0xff6a48, 0.95), e.zona, GOLEM.prep, { e, R }).m.scale.setScalar(R);
+  nuevoEfecto("zonaLlena", geoDisco, matEfecto(0xff8a4a, 0.42), e.zona.clone().setY(y + 0.02), GOLEM.prep, { e, R });   // se llena hasta el borde: cuando llega, cae el golpe
+  audio.latido?.(0.9);
+}
+function golpeDeGolem(e) {
+  const c = e.zona, R = GOLEM.radio; golpesGolem++;
+  if (Math.hypot(J.pos.x - c.x, J.pos.z - c.z) < R + 0.25) herirJugador(e.def.dano * (1 + (e.nivel - 1) * 0.2), e.pos); else flotante(c.clone().setY(c.y + 1.6), "falla", "#cfe3ff");
+  nuevoEfecto("onda", geoOnda, matEfecto(0xfff0c8, 1, { blending: THREE.AdditiveBlending }), c, 0.4, { R });
+  nuevoEfecto("onda", geoOnda, matEfecto(0xffc27a, 0.8, { blending: THREE.AdditiveBlending }), c, 0.55, { R: R * 0.7 });
+  nuevaChispa(c.clone().setY(c.y + 0.5), geoPalma, null, 0.2, 0xfff4cc); nuevaChispa(c.clone().setY(c.y + 0.5), geoDestello, null, 0.14, 0xffd9a0);
+  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + Math.random() * 0.3, p = c.clone().add(new THREE.Vector3(Math.cos(a) * R * 0.45, 0.15, Math.sin(a) * R * 0.45));
+    nuevoEfecto("polvo", geoPolvo, matEfecto(0xd8c8a4, 0.6), p, 0.5 + Math.random() * 0.25, { tam: 0.5 + Math.random() * 0.9, vel: new THREE.Vector3(Math.cos(a) * 3.2, 1.6 + Math.random() * 1.4, Math.sin(a) * 3.2) }); }
+  audio.golpe(); audio.impacto(); temblor = 0.28;
+}
+// «Mareo» sobre la cabeza durante el reposo: tres luces que giran. Va colgado del propio gólem, así desaparece con él.
+function mareoDeGolem(e) {
+  if (!e.mareo) { e.mareo = new THREE.Group(); for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(geoPalma, new THREE.MeshBasicMaterial({ color: 0xffe07a })); m.scale.setScalar(0.85); m.position.set(Math.cos(i * 2.1) * 0.8, 0, Math.sin(i * 2.1) * 0.8); e.mareo.add(m); } e.mareo.position.y = 3.3; e.obj.add(e.mareo); }
+  e.mareo.visible = e.fase === "reposo"; e.mareo.rotation.y = e.t * 5;
+}
+// Al recibir un golpe el enemigo se enciende en blanco un instante (los materiales guardan su brillo propio para volver a él).
+function parpadeoBlanco(e, encendido) {
+  e.obj.traverse(o => { const m = o.material; if (!o.isMesh || !m || !m.emissive || m.userData.nucleo) return;
+    if (!m.userData.emB) m.userData.emB = { c: m.emissive.clone(), i: m.emissiveIntensity };
+    if (encendido) { m.emissive.setRGB(1, 1, 1); m.emissiveIntensity = 0.75; } else { m.emissive.copy(m.userData.emB.c); m.emissiveIntensity = m.userData.emB.i; } });
+}
+// Tajo de luz del explorador: media luna dorada en diagonal delante de él (se ve tanto de lado como desde atrás), que barre y se apaga.
+const geoTajo = (() => { const N = 22, pos = [], idx = []; for (let i = 0; i <= N; i++) { const a = (i / N - 0.5) * 2.5, w = 0.5 * Math.cos((i / N - 0.5) * Math.PI) ** 0.8, ro = 2.0, ri = ro - w * 1.25;
+    pos.push(Math.sin(a) * ro, 0, Math.cos(a) * ro, Math.sin(a) * ri, 0, Math.cos(a) * ri * 0.94); if (i < N) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g; })();
+function tajoDeLuz(origen) {
+  const p = J.pos.clone(); p.y += 1.1; const lado = J.destellos % 2 ? 1 : -1;   // alterna de un lado a otro
+  for (const [col, op, esc] of [[0xffd75a, 0.95, 1], [0xfff6cf, 0.9, 0.86]]) { const f = nuevoEfecto("tajo", geoTajo, matEfecto(col, op, { blending: THREE.AdditiveBlending }), p, 0.24, { lado, esc });
+    f.m.rotation.set(0, J.rot, 0); f.m.rotateZ(0.95 * lado); f.base = f.m.quaternion.clone(); }
+  nuevaChispa(origen, geoPalma, null, 0.18, 0xfff0a8);
+}
+let golpesGolem = 0, temblor = 0;
+const ejeY = new THREE.Vector3(0, 1, 0), qTajo = new THREE.Quaternion();
+function actualizarEfectos(dt) {
+  temblor = Math.max(0, temblor - dt);
+  for (let i = efectos.length - 1; i >= 0; i--) {
+    const f = efectos[i]; f.t += dt; const k = f.t / f.vida, m = f.m;
+    if (k >= 1 || (f.e && (f.e.fase !== "prep" || !enemigos.includes(f.e)))) { escena.remove(m); m.material.dispose(); efectos.splice(i, 1); continue; }
+    if (f.tipo === "zona") m.material.opacity = f.op * (0.75 + 0.25 * Math.sin(f.t * 16));
+    else if (f.tipo === "zonaLlena") m.scale.setScalar(Math.max(0.01, f.R * k));
+    else if (f.tipo === "onda") { m.scale.setScalar(f.R * (0.35 + k * 1.15)); m.material.opacity = f.op * (1 - k); }
+    else if (f.tipo === "polvo") { f.vel.y -= 5 * dt; f.vel.multiplyScalar(1 - 2.2 * dt); m.position.addScaledVector(f.vel, dt); m.scale.setScalar(f.tam * (0.7 + k * 1.1)); m.rotation.x += dt * 4; m.material.opacity = f.op * (1 - k); }
+    else if (f.tipo === "tajo") { m.quaternion.copy(f.base).multiply(qTajo.setFromAxisAngle(ejeY, (k * 1.1 - 0.75) * f.lado)); m.scale.setScalar(f.esc * (0.8 + 0.3 * k)); m.material.opacity = f.op * (1 - k * k); }
+  }
+}
 function chispaDeGolpe(e) {
   const hacia = new THREE.Vector3(J.pos.x - e.pos.x, 0, J.pos.z - e.pos.z).normalize();
   const p = e.pos.clone().addScaledVector(hacia, e.jefe ? 1.6 : 0.55); p.y += e.jefe ? 1.8 : 0.95;
-  nuevaChispa(p, geoDestello, null, 0.12, 0xfff0a8);
+  nuevaChispa(p, geoPalma, null, 0.16, 0xfffbe0);
   for (let i = 0; i < 7; i++) { const a = Math.random() * Math.PI * 2, v = new THREE.Vector3(Math.cos(a), 0.4 + Math.random() * 0.9, Math.sin(a)).multiplyScalar(3 + Math.random() * 3).addScaledVector(hacia, 2); nuevaChispa(p, geoChispa, v, 0.2 + Math.random() * 0.08, 0xf2d060); }
   chispasTotal++;
 }
-function destelloDeLuz(origen, dir) {
-  nuevaChispa(origen, new THREE.IcosahedronGeometry(0.5, 0), null, 0.28, 0xfff0a8);
-  for (let i = 0; i < 12; i++) { const a = (Math.random() - 0.5) * 1.3, v = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), a).multiplyScalar(9 + Math.random() * 6); v.y += (Math.random() - 0.4) * 2.5;
-    nuevaChispa(origen, geoChispa, v, 0.28 + Math.random() * 0.12, i % 3 ? 0xf2d060 : 0xfff0a8); }
-}
 function actualizarChispas(dt) {
+  actualizarEfectos(dt);
   for (let i = chispas.length - 1; i >= 0; i--) {
     const c = chispas[i]; c.t += dt; const k = c.t / c.vida;
     if (k >= 1) { escena.remove(c.m); c.m.material.dispose(); chispas.splice(i, 1); continue; }
@@ -766,10 +833,10 @@ function actualizarChispas(dt) {
     c.m.material.opacity = 1 - k;
   }
 }
-function herirEnemigo(e, n) {
+function herirEnemigo(e, n, critico = false) {
   if (!enemigos.includes(e)) return;
-  e.vida -= n; e.golpeT = 0.25; e.casa.set(e.pos.x, 0, e.pos.z); e.alerta = 8;
-  flotante(e.pos.clone().add(new THREE.Vector3(0, e.jefe ? 4.5 : 1.8, 0)), String(Math.round(n)));
+  e.vida -= n; e.golpeT = 0.25; e.blancoT = 0.13; e.casa.set(e.pos.x, 0, e.pos.z); e.alerta = 8;
+  flotante(e.pos.clone().add(new THREE.Vector3(0, e.jefe ? 3.2 : 1.8, 0)), "-" + Math.round(n) + (critico ? "!" : ""), critico ? "#ffd75a" : "#fff1d0", critico ? 28 : 22);   // sobre el enemigo, no bajo el HUD
   if (e.vida <= 0) matarEnemigo(e);
 }
 
@@ -833,14 +900,14 @@ function actualizarLugares(dt) {
 const reloj = new THREE.Clock(); let biomaPrevio = "bosque", tHud = 0, tLugar = 0, tRevela = 0, tAmbiente = 60;
 const vTmp = new THREE.Vector3();
 let cuevaK = 0, enCueva = false;
-let tFot = 16, velocidadPrueba = 1;
+let tFot = 16, velocidadPrueba = 1, congelado = false;   // `congelado`: gancho de prueba para fotografiar un instante exacto (se sigue pintando, no avanza)
 function paso() {
   requestAnimationFrame(paso);
   const dt = Math.min(0.05, reloj.getDelta());
   const m = leerMando(dt);
   manejarEntradaGlobal(m);
   mantenerFoco();
-  if (estado === "jugando" && !ventana) actualizarJuego(dt, m);
+  if (estado === "jugando" && !ventana) { if (!congelado) actualizarJuego(dt, m); }
   else if (estado === "fin") H.animar(null, null); // la animación de muerte o victoria sigue en la pantalla final
   // Cámara rápida para las pruebas (gancho `juego.velocidad`, 1 por defecto): se repite el paso del juego con el mismo dt, sin volver a contar
   // las pulsaciones. Una prueba automática no necesita jugar a ritmo humano.
@@ -943,12 +1010,15 @@ function actualizarJuego(dt, m) {
   // Destello de la gema: cono corto delante, con luz que sale de la palma
   if (J.ataqueT >= 0) {
     J.ataqueT += dt; estadoAnim = "destello";
+    if (J.ataqueT < 0.15) { J.pos.x += Math.sin(J.rot) * 2.2 * dt; J.pos.z += Math.cos(J.rot) * 2.2 * dt; }   // paso adelante con el tajo
     if (J.ataqueT > 0.15 && !J.golpeado) { J.golpeado = true; J.destellos++;
       const dmg = danoDestello(), alc = alcanceDestello(), dirV = new THREE.Vector3(Math.sin(J.rot), 0, Math.cos(J.rot)); let toco = false;
-      destelloDeLuz(H.palma(), dirV);
+      tajoDeLuz(H.palma());
       for (const e of [...enemigos]) { const ex = e.pos.x - J.pos.x, ez = e.pos.z - J.pos.z, d = Math.hypot(ex, ez), alcE = alc + (e.jefe ? 1.4 : 0);
         let ang = Math.atan2(ex, ez) - J.rot; ang = Math.atan2(Math.sin(ang), Math.cos(ang));
-        if (d < alcE && Math.abs(ang) < 0.95) { herirEnemigo(e, dmg * (0.9 + Math.random() * 0.2)); toco = true; chispaDeGolpe(e); } }
+        if (d < alcE && Math.abs(ang) < 0.95) { const critico = e.fase === "reposo";   // el gólem en reposo es vulnerable
+          chispaDeGolpe(e); herirEnemigo(e, dmg * (0.9 + Math.random() * 0.2) * (critico ? GOLEM.critico : 1), critico); toco = true;
+          if (enemigos.includes(e) && d > 0.01) { const kb = e.jefe ? 0.22 : 0.5; e.pos.x += ex / d * kb; e.pos.z += ez / d * kb; } } }
       if (toco) audio.impacto(); }
     if (J.ataqueT > 0.45) J.ataqueT = -1;
   }
@@ -970,7 +1040,8 @@ function actualizarJuego(dt, m) {
   H.animar(nadando && estadoAnim !== "reposo" ? "nadar" : estadoAnim, tJuego, estadoAnim === "destello" ? { progreso: Math.min(1, J.ataqueT / 0.45) } : estadoAnim === "rodar" ? { progreso: Math.min(1, J.rodarT / 0.5) } : {});
   // Gema de luz flotando delante de la palma durante el destello
   gemaObj.visible = J.ataqueT >= 0;
-  if (gemaObj.visible) { gemaObj.position.copy(H.palma()); gemaObj.position.y += 0.15; gemaObj.userData.anim?.(tJuego); }
+  if (gemaObj.visible) { gemaObj.position.copy(H.palma());   // pequeña y en la mano: de ella nace el tajo
+    gemaObj.userData.anim?.(tJuego); }
   actualizarChispas(dt);
   sombraBlob.position.set(J.pos.x, Math.max(mundo.sueloMalla(J.pos.x, J.pos.z), 0) + 0.05, J.pos.z); sombraBlob.visible = !J.enSuelo;
   // Mundo y descubrimientos
@@ -1016,6 +1087,7 @@ function actualizarCamara(dt, m) {
   const suelo = Math.max(J && estado === "jugando" ? techo(pos.x, pos.z) : altura(pos.x, pos.z), 0) + 0.7; if (pos.y < suelo) pos.y = suelo;
   if (J && estado !== "titulo" && estado !== "carga") for (const s of mundo.solidosCerca(pos.x, pos.z)) { const ddx = pos.x - s.x, ddz = pos.z - s.z, d = Math.hypot(ddx, ddz), r = s.r + 0.5; if (s.r > 1 && d < r && pos.y < altura(s.x, s.z) + 4) { const k = r / Math.max(d, 0.01); pos.x = s.x + ddx * k; pos.z = s.z + ddz * k; } } // la cámara no entra en rocas grandes
   camara.position.lerp(pos, estado === "jugando" ? Math.min(1, dt * 14) : 1); camara.lookAt(objetivo);
+  if (temblor > 0) camara.position.y += Math.sin(tJuego * 85) * temblor * 0.3;   // sacudida corta cuando el puño del gólem toca el suelo
 }
 const COL = { dia: new THREE.Color(0xdcd2b4), atard: new THREE.Color(0xeab98a), noche: new THREE.Color(0x0d1b28), cieloDia: new THREE.Color(0x84a4aa), cieloNoche: new THREE.Color(0x0a1420),
   mar: new THREE.Color(0x84a4aa), pantano: new THREE.Color(0x7ab8a8), cueva: new THREE.Color(0x070d14),
@@ -1101,12 +1173,13 @@ window.juego = {
   get aguaFrio() { return uAgua.uFrio.value; }, get manchasNiebla() { let n = 0; for (const ch of mundo.chunks.values()) ch.grupo.traverse(o => { if (o.material === matNieblaBaja) n++; }); return n; },
   get mechones() { let n = 0; for (const ch of mundo.chunks.values()) if (ch.hierba) n += ch.hierba.count; return n; }, agua, profundidad, hitosCerca, cotaNieve, get hitos() { return J ? J.hitos : {}; }, get hitosCargados() { return mundo.hitos.size; }, get islas() { return [...mundo.islas.values()].map(m => [m.position.x, m.position.y, m.position.z, m.scale.x]); },
   get pacifico() { return pacifico; }, set pacifico(v) { pacifico = v === "sin-aparecer" ? v : !!v; if (pacifico === true) limpiarEntidades(); }, // true: ningún enemigo; "sin-aparecer": no nacen solos, pero la prueba puede poner el suyo
+  get congelado() { return congelado; }, set congelado(v) { congelado = !!v; },
   get velocidad() { return velocidadPrueba; }, set velocidad(v) { velocidadPrueba = Math.max(1, Math.min(10, Math.round(v) || 1)); },
   get msFotograma() { return tFot; }, get escena() { return escena; }, get viento() { return mundo.viento; }, get ambiente() { return ambiente; }, get aperturasMusica() { return audio.aperturas || 0; }, get nieblaLejos() { return escena.fog.far; },
   get diario() { return J ? J.diario : []; }, get llamadas() { return post.activo ? post.llamadas : renderer.info.render.calls; }, get triangulos() { return post.activo ? post.triangulos : renderer.info.render.triangles; },
   get estado() { return estado; }, get jugador() { return J; }, empezar, get enemigos() { return enemigos; }, get mundo() { return mundo; },
   teletransportar, herir: (n) => herirJugador(n), camara: cam, abrirVentana, cerrarVentana, finPartida, ganarXp, set hora(v) { horaDia = v; },
-  get heroe() { return H; }, get chispas() { return chispasTotal; }, get destellos() { return J ? J.destellos : 0; }, herirEnemigo,
+  get heroe() { return H; }, get chispas() { return chispasTotal; }, get golpesGolem() { return golpesGolem; }, get efectos() { return efectos.length; }, GOLEM, get destellos() { return J ? J.destellos : 0; }, herirEnemigo,
   ponerEnemigo(tipo, x, z) { return crearEntidadEnemiga(tipo, x, z, 1); },
   bioma, altura, objetivoBrujula, interactuar, get interaccion() { return interActual; },
   dar(k, n) { J.inv[k] = (J.inv[k] || 0) + n; },

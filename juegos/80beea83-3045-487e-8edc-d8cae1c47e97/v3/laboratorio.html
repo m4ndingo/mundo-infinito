@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio — Mundo Infinito II</title>
+<style>
+  body { margin:0; background:#3a2c2a; color:#eaddc0; font-family:"Trebuchet MS", sans-serif; }
+  header { padding:14px 20px; background:#302021; border-bottom:3px solid #8f6a44; display:flex; gap:24px; align-items:baseline; position:sticky; top:0; z-index:2; }
+  header h1 { margin:0; font-size:22px; }
+  #media { font-size:20px; font-weight:bold; }
+  #rejilla { display:flex; flex-wrap:wrap; gap:18px; padding:18px; }
+  .tarjeta { background:#4c3a35; border:3px solid #8f6a44; border-radius:12px; padding:10px; width:690px; }
+  .pares { display:flex; gap:10px; }
+  .pares canvas { width:330px; height:400px; background:#e8e2d6; border-radius:8px; }
+  .pie { display:flex; align-items:center; gap:14px; margin-top:8px; }
+  .nombre { font-size:18px; font-weight:bold; flex:1; }
+  .nota { font-size:40px; font-weight:900; min-width:60px; text-align:center; }
+  .roja { color:#f06050; } .ambar { color:#f0b040; } .verde { color:#60e0a0; } .sin { color:#a09080; }
+  .hist { font-size:14px; opacity:.85; } .dif { font-size:13px; opacity:.8; margin-top:6px; }
+  .etq { font-size:11px; opacity:.6; display:flex; justify-content:space-around; }
+  body.visor { overflow:hidden; background:#d8d2c6; }
+  body.visor header, body.visor #rejilla { display:none; }
+  #visor { position:fixed; inset:0; display:none; }
+  body.visor #visor { display:block; }
+  #visor canvas { width:100%; height:100%; display:block; }
+  #barra { position:fixed; left:10px; bottom:10px; display:flex; gap:6px; align-items:center; background:rgba(48,32,33,.45); padding:4px 6px; border-radius:8px; }
+  #barra button, #barra select, #barra label { font-size:14px; background:rgba(234,221,192,.85); border:1px solid #302021; border-radius:6px; padding:2px 7px; color:#302021; cursor:pointer; }
+</style>
+</head>
+<body>
+<header><h1>Laboratorio — Mundo Infinito II</h1><div id="media"></div><div>Referencia (izq.) · Versión por código (dcha.)</div></header>
+<div id="rejilla"></div>
+<div id="visor"><canvas id="cv"></canvas>
+  <div id="barra">
+    <button id="bPose" title="↺ Pose de la referencia">↺</button>
+    <label title="Girar solo"><input type="checkbox" id="girar"> ⟳</label>
+    <select id="anim" title="Animación"></select>
+    <button title="Botón izquierdo: girar · Botón derecho o Mayús+izquierdo: desplazar · Rueda: zoom hacia el cursor">?</button>
+  </div>
+</div>
+<script type="module" src="js/lab.js"></script>
+</body>
+</html>

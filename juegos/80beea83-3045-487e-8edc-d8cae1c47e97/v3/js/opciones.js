@@ -41,7 +41,8 @@ caja.querySelector("[data-a=servidor]").onclick = async () => {
   const v = {}; for (const k of Object.keys(DEF)) v[k] = OPC[k];
   const e = caja.querySelector("[data-e=srv]"), [, id, version] = location.pathname.match(/\/juegos\/([^/]+)\/([^/]+)\//) || [];
   try {
-    const r = await fetch(`/api/juegos/${id}/opciones`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version, opciones: v }) });
+    let token = ""; try { token = (localStorage.getItem("patatina-admin-token") || "").trim(); } catch (e2) {}   // el mismo token de la caja de la T
+    const r = await fetch(`/api/juegos/${id}/opciones`, { method: "PUT", headers: { "Content-Type": "application/json", ...(token ? { "X-Admin-Token": token } : {}) }, body: JSON.stringify({ version, opciones: v }) });
     const d = await r.json().catch(() => ({})); if (!r.ok || !d.ok) throw new Error(d.error || `el servidor respondió ${r.status}`);
     Object.assign(DEF, v); window.opcionesServidor = { ...DEF }; pintar(); e.textContent = "✔ Guardadas como predeterminadas en el servidor";
   } catch (err) { e.textContent = "No se pudieron guardar: " + err.message; }
