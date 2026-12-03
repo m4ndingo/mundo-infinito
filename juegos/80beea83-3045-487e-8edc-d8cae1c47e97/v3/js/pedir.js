@@ -256,7 +256,8 @@ async function consultar() {
   try {
     const r = await fetch(`${API}/${pendiente}`, { cache: "no-store" }); if (!r.ok) throw new Error(`el servidor respondió ${r.status}`);
     const d = await r.json(), est = (d.estado || "").toLowerCase(), t = d.texto ? ": " + d.texto : "";
-    if (est === "hecho") { fin(); etiqueta("✔ Cambio hecho" + t + " · recargando…"); guardarYRecargar(d.texto || ""); }
+    if (est === "hecho" && d.sin_cambios === true) { fin(); etiqueta("💬 " + (d.texto || "El constructor ha contestado sin cambiar nada."), false, 12000); }   // fase 11c: respuesta sin cambios, no se recarga
+    else if (est === "hecho") { fin(); etiqueta("✔ Cambio hecho" + t + " · recargando…"); guardarYRecargar(d.texto || ""); }
     else if (est === "error") { fin(); etiqueta("✉ El cambio no se pudo hacer" + t, true, 12000); }
     else if (est === "propuesta") { const k = (d.modificado || "") + "|" + (d.foto || "") + "|" + (d.texto || "");
       if (k !== propVista) { propVista = k; propuesta = { texto: d.texto || "", foto: d.foto || null, modificado: d.modificado }; etiqueta("📷 El constructor te envía una propuesta"); abrirPropuesta(); } }
