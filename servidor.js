@@ -111,6 +111,7 @@ async function api(req, res, url) {
         x.foto = `/api/fotos/${x.req}.png?t=${Date.now()}`;
       } else if (d.tipo !== "propuesta") x.foto = null;
       if (d.modificado) x.modificado = +d.modificado;
+      x.sin_cambios = d.tipo === "fin" && !!d.sin_cambios;  // fase 11c: el juego no recarga
       guardar(); return json(res, 200, { ok: true });
     }
     return json(res, 404, { error: "no encontrado" });
@@ -145,7 +146,8 @@ async function api(req, res, url) {
   if ((m = p.match(/^\/api\/juegos\/([0-9a-f-]{36})\/mensaje\/(tj[0-9a-f]{10})$/))) {
     const x = E.mensajes[m[2]];
     if (!x) return json(res, 404, { error: "Mensaje desconocido." });
-    return json(res, 200, { estado: x.estado, texto: x.respuesta, foto: x.estado === "propuesta" ? x.foto : null, modificado: x.modificado / 1000 });
+    return json(res, 200, { estado: x.estado, texto: x.respuesta, foto: x.estado === "propuesta" ? x.foto : null, modificado: x.modificado / 1000,
+      sin_cambios: !!x.sin_cambios });
   }
   if ((m = p.match(/^\/api\/juegos\/([0-9a-f-]{36})\/ideas(\/enviar|\/reconstruir|\/borrar|\/editar|\/(\d+)\/quitar)?$/))) {
     const id = m[1], lista = (E.ideas[id] = E.ideas[id] || []);
