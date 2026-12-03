@@ -1,0 +1,6 @@
+{
+  "name": "mundo-infinito",
+  "private": true,
+  "scripts": { "start": "node servidor.js" },
+  "engines": { "node": ">=22" }
+}
